@@ -4,11 +4,11 @@ package main
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
-	"strings"
 	"sync"
 	"syscall"
 	"time"
@@ -48,15 +48,16 @@ func openInBrowser(address string) error {
 	return windows.ShellExecute(0, verb, t, nil, nil, windows.SW_SHOWNORMAL)
 }
 
+func placeFile(profile string) string { return filepath.Join(filepath.Dir(profile), "place.json") }
+
 // openWindow opens Edge (or Chrome) without its toolbars, with a profile of its own. The profile
-// remembers where the window was, and Luna's settings.
+// keeps Luna's settings.
 func openWindow(address, profile string) error {
 	args := []string{"--app=" + address, "--user-data-dir=" + profile, "--no-first-run", "--no-default-browser-check",
 		"--disable-sync", "--disable-extensions", "--disable-default-apps", "--no-pings", "--disable-breakpad", "--disable-background-mode",
 		"--disable-features=SpareRendererForSitePerProcess,MediaRouter,Translate,OptimizationHints,AutofillServerCommunication,msEdgeShopping,msUndersideButton,EdgeCollections,msEdgeSidebarV2"}
-	if b, _ := os.ReadFile(filepath.Join(profile, "Default", "Preferences")); !strings.Contains(string(b), "app_window_placement") {
-		args = append(args, "--window-size=1000,720") // only the first time: this would undo the size you chose
-	}
+	wide, high := sizeAt100(placeFile(profile))
+	args = append(args, fmt.Sprintf("--window-size=%d,%d", wide, high)) // tendWindows does the rest
 	for _, base := range []string{os.Getenv("ProgramFiles(x86)"), os.Getenv("ProgramFiles"), os.Getenv("LOCALAPPDATA")} {
 		for _, rel := range []string{`Microsoft\Edge\Application\msedge.exe`, `Google\Chrome\Application\chrome.exe`} {
 			p := filepath.Join(base, rel)
@@ -143,18 +144,23 @@ var (
 
 // tendWindows looks after Luna's windows for as long as Luna runs. It gives them their own taskbar
 // button and icon; otherwise Windows would count them as Edge, or group them with another app made
-// the same way. And it keeps them above other programs when that's switched on.
-func tendWindows(wantsTop func() *bool) {
+// the same way. It keeps them above other programs when that's switched on, and remembers their size.
+func tendWindows(wantsTop func() *bool, profile string) {
 	exe, err := os.Executable()
 	if err != nil {
 		return
 	}
 	runtime.LockOSThread()
 	pCoInitializeEx.Call(0, 2)
+	if pThreadDpiAware.Find() == nil {
+		pThreadDpiAware.Call(^uintptr(3)) // see the screens' own dots, each screen by itself
+	}
+	places := placer{file: placeFile(profile), known: map[uintptr]bool{}}
 	done := map[uintptr]bool{}
 	for i := 1; ; i++ {
 		top := wantsTop()
 		eachWindow(func(h uintptr) {
+			places.tend(h)
 			if i%4 == 1 {
 				giveIcon(h, !done[h])
 				if !done[h] && tag(h, exe) {

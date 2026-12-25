@@ -16,7 +16,7 @@ import (
 	"time"
 )
 
-const appVersion = "2.3.0"
+const appVersion = "2.3.1"
 
 // The settings are kept by the window for this exact address, so changing it would lose them.
 const addr = "127.0.0.1:47902"
@@ -63,7 +63,7 @@ func main() {
 		if err := openWindow(url, profile); err != nil {
 			stopWith("Luna couldn't open its window. It needs Microsoft Edge (part of Windows) or Google Chrome.")
 		}
-		go tendWindows(a.wantsTop)
+		go tendWindows(a.wantsTop, profile)
 		seen := filepath.Join(*dir, "last-version")
 		if b, _ := os.ReadFile(seen); string(b) != appVersion {
 			refreshIcons() // this version may have another icon
