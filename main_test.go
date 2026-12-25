@@ -169,3 +169,23 @@ func TestIconAddress(t *testing.T) {
 		t.Error("put the version behind icon.png in web/index.html")
 	}
 }
+
+func TestTowns(t *testing.T) {
+	l, err := allTowns()
+	if err != nil || len(l.towns) < 100000 {
+		t.Fatal(err)
+	}
+	for q, want := range map[string]string{"chicago": "Illinois", "springfield il": "Illinois", "springfield mass": "Massachusetts", "paris": "Île-de-France", "paris texas": "Texas",
+		"st louis": "Missouri", "saint louis mo": "Missouri", "munchen": "Bavaria", "portland maine": "Maine", "london": "England", "london canada": "Ontario", "new york": "New York"} {
+		f := l.find(q, 8)
+		if len(f) == 0 || l.regions[f[0].region][0] != want {
+			t.Errorf("%s: %v", q, f)
+		}
+	}
+	if f := l.find("zzzqx", 8); len(f) != 0 {
+		t.Error(f)
+	}
+	if n := l.near(41.88, -87.63); l.regions[n.region][0] != "Illinois" {
+		t.Error(n)
+	}
+}

@@ -65,6 +65,7 @@ func newApp(okFile string) *App {
 	a.mux.HandleFunc("GET /api/version", func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, appVersion) })
 	a.mux.HandleFunc("GET /api/stay", a.stay)
 	a.mux.HandleFunc("GET /api/feed", a.feed)
+	a.mux.HandleFunc("GET /api/towns", findTown)
 	a.mux.HandleFunc("POST /api/open", openLink)
 	a.mux.HandleFunc("POST /api/checks", a.setChecks)
 	a.mux.HandleFunc("POST /api/top", a.setTop)

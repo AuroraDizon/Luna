@@ -59,9 +59,9 @@
       <div id="roseSet"><div class="lab">Rose color<small>Just for the roses, whatever the sky</small></div><div class="accents" id="roses"></div><div class="own"><label><input type="color" id="ownRose">Any color you like</label></div></div>
       <div id="liveSet">
         <div class="row"><span>Real-time sky</span><div class="seg" data-k="liveShow"><button data-v="auto">By the hour</button><button data-v="sun">Sun</button><button data-v="moon">Moon</button></div></div>
-        <div class="row"><label for="city">Where you are<small>For when the sun and moon rise and set. It never leaves your PC</small></label><select id="city"></select></div>
-        <div class="row"><label for="place">Exact place<small>Latitude and longitude, if you like</small></label><input id="place" placeholder="51.5, -0.1" autocomplete="off" spellcheck="false"></div>
-        <small id="placeMsg" role="status"></small>
+        <div class="lab">Where you are<small>For when the sun and moon rise and set. Your town stays on your PC</small></div>
+        <div class="town"><input id="town" placeholder="Type your town" aria-label="Your town" role="combobox" aria-expanded="false" aria-controls="towns" aria-autocomplete="list" autocomplete="off" spellcheck="false"><button class="btn" id="findMe" title="Asks your browser and Windows where you are, only when you press it">Find me</button><div id="towns" role="listbox" aria-label="Towns" hidden></div></div>
+        <small id="townMsg" role="status"></small>
         <div class="lab">Shade of the sun</div><div class="accents" id="suns"></div><div class="own"><label><input type="color" id="ownSun">Any color you like</label></div>
         <div class="lab">Shade of the moon</div><div class="accents" id="moons"></div><div class="own"><label><input type="color" id="ownMoon">Any color you like</label></div>
         <div class="row"><label for="sunMoves">Living sun<small>The surface churns, and sunspots come and go</small></label><input type="checkbox" class="tog" id="sunMoves"></div>

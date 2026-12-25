@@ -4,6 +4,7 @@ import {loadMaps, noise, STARLIGHT} from './globe.js';
 import {liveSky, REACH} from './live.js';
 import {moonAngle, moonName, sunHeight, moonHeight, nextCrossing} from './astro.js';
 import {ZONES, OLD} from './zones.js';
+import {fold} from './fold.js';
 import {readFeed, findFeed, cleanAddress} from './feeds.js';
 
 const $ = id => document.getElementById(id);
@@ -47,7 +48,7 @@ const DEF = {
   v: 2, clock: true, news: true, theme: 'nebula', mode: 'analog', face: 'constellation', font: 'Cormorant Garamond', scale: 100, glow: 100, h24: false, secs: true, showDate: true,
   stars: true, falling: true, hourLights: true, still: false, onTop: false, touchNote: false, vol: 50, layout: 'ticker', newsSize: 100, speed: 60, refresh: 15, perSrc: 10, checks: true,
   custom: null, accent: null, rose: ROSE,
-  liveShow: 'auto', sunShade: SUNS.Gold, moonShade: MOONS.Natural, sunMoves: true, moonGlow: true, liveSky: true, liveHands: true, city: '', place: null, // place is [latitude, longitude]
+  liveShow: 'auto', sunShade: SUNS.Gold, moonShade: MOONS.Natural, sunMoves: true, moonGlow: true, liveSky: true, liveHands: true, town: '', place: null, // place is [latitude, longitude], and town its name
   sources: [
     {name: 'BBC World', url: 'https://feeds.bbci.co.uk/news/world/rss.xml', on: true},
     {name: 'NPR', url: 'https://feeds.npr.org/1001/rss.xml', on: true},
@@ -73,8 +74,8 @@ function load() {
   if (!/^#[0-9a-f]{6}$/i.test(s.rose)) s.rose = DEF.rose;
   if (!/^#[0-9a-f]{6}$/i.test(s.sunShade)) s.sunShade = DEF.sunShade;
   if (!/^#[0-9a-f]{6}$/i.test(s.moonShade)) s.moonShade = DEF.moonShade;
-  if (!ZONES[s.city]) s.city = '';
   if (!Array.isArray(s.place) || !s.place.every(Number.isFinite)) s.place = null;
+  if (!s.place || typeof s.town !== 'string') s.town = '';
   if (!FONTS.some(f => f[0] === s.font)) s.font = DEF.font;
   if (!Array.isArray(s.sources)) s.sources = structuredClone(DEF.sources);
   if (!s.clock && !s.news) s.clock = true;
@@ -138,13 +139,13 @@ function drawPaper() {
 const orb = document.createElement('canvas'); orb.id = 'orb'; orb.style.setProperty('--reach', REACH * 138 / 200);
 let drawOrb, orbKey = '', orbAt = 0, orbCost = 0, orbSlow = false, upNow = '';
 const zone = () => { const z = Intl.DateTimeFormat().resolvedOptions().timeZone; return ZONES[z] ? z : OLD[z] || ''; };
-const whereAmI = () => S.place || ZONES[S.city || zone()] || [35, -new Date().getTimezoneOffset() / 4]; // without a name, the clock still tells how far round the world
+const whereAmI = () => S.place || ZONES[zone()] || [35, -new Date().getTimezoneOffset() / 4]; // without a name, the clock still tells how far round the world
 function liveNow() {
   const t = Date.now(), place = whereAmI(), what = S.liveShow === 'auto' ? sunHeight(t, place) > 0 ? 'sun' : 'moon' : S.liveShow, height = what === 'sun' ? sunHeight : moonHeight, name = what === 'sun' ? 'The Sun' : moonName(moonAngle(t));
   const high = height(t, place), round = 180 - Math.abs(180 - moonAngle(t)), ease = (a, b, v) => { v = Math.max(0, Math.min(1, (v - a) / (b - a))); return v * v * (3 - 2 * v); };
   const there = what === 'sun' ? 1 : +(ease(0, 7, high) * ease(7, 18, round)).toFixed(3); // the Moon takes about forty minutes to fade in once it has risen, and to fade out before it sets; when new, it stays a ghost
   let words = what === 'sun' ? '' : high > 0 ? name : `${name} · below the horizon`;
-  if (S.place || S.city) { const next = nextCrossing(height, t, place); if (next) words = `${name} · ${high > 0 ? 'sets' : 'rises'} ${new Date(next).toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit', hourCycle: S.h24 ? 'h23' : 'h12'})}`; }
+  if (S.place) { const next = nextCrossing(height, t, place); if (next) words = `${name} · ${high > 0 ? 'sets' : 'rises'} ${new Date(next).toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit', hourCycle: S.h24 ? 'h23' : 'h12'})}`; }
   return {what, name, words, there, glow: S.moonGlow, south: place[0] < 0, shade: what === 'sun' ? S.sunShade : S.moonShade, still: !drawOrb};
 }
 async function startOrb() {
@@ -259,7 +260,6 @@ function build() {
   $('accents').innerHTML = `<button data-v="" title="The sky’s own" aria-label="The sky’s own accent">✦</button>` + Object.entries(ACCENTS).map(([n, c]) => `<button data-v="${c}" title="${n}" aria-label="${n}" style="background:${c}"></button>`).join('');
   $('roses').innerHTML = Object.entries(ROSES).map(([n, c]) => `<button data-v="${c}" title="${n}" aria-label="${n} roses" style="background:${c}"></button>`).join('');
   for (const [box, list, what] of [['suns', SUNS, 'sun'], ['moons', MOONS, 'moon']]) $(box).innerHTML = Object.entries(list).map(([n, c]) => `<button data-v="${c}" title="${n}" aria-label="${n} ${what}" style="background:${c}"></button>`).join('');
-  const city = z => z.split('/').pop().replaceAll('_', ' '), own = zone(); $('city').innerHTML = `<option value="">From your clock${own ? ` (${esc(city(own))})` : ''}</option>` + Object.keys(ZONES).map(z => [city(z), z]).sort((a, b) => a[0].localeCompare(b[0])).map(([n, z]) => `<option value="${z}">${esc(n)}</option>`).join('');
   buildThemes();
   drawThumbs();
   $('fonts').innerHTML = FONTS.map(([f, name, k]) => `<button data-v="${f}"><b style="font-family:'${f}',serif;font-size:${Math.round(25 * k)}px">12:34</b>${name}</button>`).join('');
@@ -267,14 +267,42 @@ function build() {
 const setShade = (k, v) => { S[k] = v; save(); showLive(); buildFace(); };
 function showLive() {
   $('liveSet').hidden = S.face !== 'live'; press($('suns'), 'v', S.sunShade); press($('moons'), 'v', S.moonShade); $('ownSun').value = S.sunShade; $('ownMoon').value = S.moonShade;
-  $('city').value = S.city; if (document.activeElement !== $('place')) $('place').value = S.place ? S.place.join(', ') : '';
+  if (!$('townMsg').dataset.said) $('townMsg').textContent = S.place ? S.town : zone() ? `Going by your PC’s clock: near ${zone().split('/').pop().replaceAll('_', ' ')}` : 'Going by your PC’s clock';
 }
-function setPlace(text) {
-  const m = text.trim().match(/^(-?\d+(?:\.\d+)?)\s*°?\s*([NS])?[\s,;]+(-?\d+(?:\.\d+)?)\s*°?\s*([EW])?$/i), say = t => { $('placeMsg').textContent = t; };
-  if (!text.trim()) { S.place = null; say(''); } else if (!m || Math.abs(m[1]) > 90 || Math.abs(m[3]) > 180) return say('That should be two numbers, like 51.5, -0.1.');
-  else { S.place = [m[1] * (/s/i.test(m[2]) ? -1 : 1), m[3] * (/w/i.test(m[4]) ? -1 : 1)]; say(''); }
-  save(); buildFace();
+
+// Your town: typed, or found by the browser when you ask.
+let towns = [], townAt = -1, townTurn = 0, townWait;
+const sayTown = t => { $('townMsg').textContent = t; $('townMsg').dataset.said = t ? 1 : ''; if (!t) showLive(); };
+function showTowns(list) {
+  towns = list; townAt = -1; $('towns').hidden = !list.length; $('town').setAttribute('aria-expanded', !!list.length); $('town').removeAttribute('aria-activedescendant');
+  $('towns').innerHTML = list.map((t, i) => `<div role="option" id="town${i}" data-i="${i}"><b>${esc(t.name)}</b><small>${esc(t.region)}</small></div>`).join(''); if (list.length) $('towns').scrollIntoView({block: 'nearest'});
 }
+function pickTown(t) { S.place = t.place; S.town = `${t.name}, ${t.region}`; $('town').value = ''; showTowns([]); save(); sayTown(''); buildFace(); }
+async function lookUp() {
+  const mine = ++townTurn, q = fold($('town').value); if (q.length < 2) return showTowns([]);
+  try {
+    const list = await (await fetch('api/towns?q=' + encodeURIComponent(q))).json(); if (mine !== townTurn) return;
+    showTowns(list); sayTown(list.length ? '' : 'No town like that. Try a bigger one nearby.');
+  } catch { sayTown('Luna’s program isn’t running. Close this window and open Luna again.'); }
+}
+function markTown(i) { townAt = (i + towns.length) % towns.length; [...$('towns').children].forEach((d, n) => d.setAttribute('aria-selected', n === townAt)); $('town').setAttribute('aria-activedescendant', 'town' + townAt); $('towns').children[townAt].scrollIntoView({block: 'nearest'}); }
+$('town').addEventListener('input', () => { clearTimeout(townWait); townWait = setTimeout(lookUp, 120); });
+$('town').addEventListener('keydown', async e => {
+  if (e.key === 'Escape') { showTowns([]); return; }
+  if (e.key === 'Enter') { e.preventDefault(); clearTimeout(townWait); if (townAt < 0) await lookUp(); if (towns.length) pickTown(towns[Math.max(0, townAt)]); return; }
+  if (towns.length && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); markTown(e.key === 'ArrowDown' ? townAt + 1 : townAt < 0 ? -1 : townAt - 1); }
+});
+$('town').addEventListener('blur', () => showTowns([]));
+$('towns').addEventListener('pointerdown', e => { const d = e.target.closest('[data-i]'); e.preventDefault(); if (d) pickTown(towns[d.dataset.i]); }); // before the box loses the keyboard
+$('findMe').addEventListener('click', () => {
+  const sorry = 'You can type your town instead.'; if (!navigator.geolocation) return sayTown('This browser can’t tell where you are. ' + sorry);
+  sayTown('Looking… Your browser may ask if that’s all right.'); $('findMe').disabled = true;
+  const done = () => { $('findMe').disabled = false; };
+  navigator.geolocation.getCurrentPosition(async p => {
+    done(); const lat = +p.coords.latitude.toFixed(2), lon = +p.coords.longitude.toFixed(2);
+    try { const [t] = await (await fetch(`api/towns?lat=${lat}&lon=${lon}`)).json(); pickTown({...t, place: [lat, lon]}); } catch { sayTown('Luna’s program isn’t running. Close this window and open Luna again.'); }
+  }, e => { done(); sayTown((e.code === 1 ? 'Finding you isn’t allowed. That can be changed in Windows’ settings, under Privacy, Location. ' : 'Windows couldn’t tell where you are. ') + sorry); }, {timeout: 20000, maximumAge: 6e5});
+});
 const thumb = k => drawFace(k, {id: 't-' + k, small: true, rose: S.rose, ready: () => freshThumb('roses')});
 function drawThumbs() {
   $('faces').innerHTML = GROUPS.map((g, i) => `<div class="lab">${g}</div><div class="faces">${FACES.filter(f => f[2] === i).map(([k, name]) => `<button data-v="${k}" class="kind-${k}">${thumb(k)}${name}</button>`).join('')}</div>`).join('');
@@ -356,7 +384,6 @@ const picks = (box, k) => box.addEventListener('click', e => { const b = e.targe
 picks($('themes'), 'theme'); $('own').addEventListener('input', e => ownColor(e.target.dataset.c, e.target.value)); $('accents').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setAccent(b.dataset.v || null); }); $('ownPaper').addEventListener('change', e => ownColor('paper', e.target.checked)); picks($('faces'), 'face'); $('roses').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setRose(b.dataset.v); }); $('ownRose').addEventListener('input', e => setRose(e.target.value)); picks($('fonts'), 'font'); document.querySelectorAll('.seg').forEach(g => picks(g, g.dataset.k));
 
 for (const [box, own, k] of [['suns', 'ownSun', 'sunShade'], ['moons', 'ownMoon', 'moonShade']]) { $(box).addEventListener('click', e => { const b = e.target.closest('button'); if (b) setShade(k, b.dataset.v); }); $(own).addEventListener('input', e => setShade(k, e.target.value)); }
-$('city').addEventListener('change', e => { S.city = e.target.value; S.place = null; $('placeMsg').textContent = ''; save(); showLive(); buildFace(); }); $('place').addEventListener('change', e => setPlace(e.target.value));
 
 $('srcList').addEventListener('change', e => { const i = e.target.dataset.i; if (i == null) return; S.sources[i].on = e.target.checked; save(); fetchAll(); });
 $('srcList').addEventListener('click', e => { const i = e.target.dataset.del; if (i == null) return; S.sources.splice(i, 1); save(); renderSources(); fetchAll(); });

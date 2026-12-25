@@ -6,4 +6,5 @@ GOOS=windows go list -deps -f '{{with .Module}}{{if not .Main}}{{.Path}} {{.Dir}
 add "Go" "$(go env GOROOT)/LICENSE"
 add "Pictures of the planets" web/planets/CREDITS.txt
 add "Pictures of the clock faces" web/faces/CREDITS.txt
+add "Towns" towns-credits.txt
 add "Fonts" web/fonts/LICENSES.txt; add "SIL Open Font License" web/fonts/OFL.txt

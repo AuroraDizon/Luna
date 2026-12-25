@@ -103,7 +103,9 @@ when there's a new version. One click installs it. You can turn the check off in
 
 Luna fetches the news feeds you've switched on, and asks GitHub for new versions. That's all: no
 accounts, no ads, no tracking. Your settings stay on your PC, and so does
-the place you pick for sunrise and moonrise. There's more in
+the town you type for sunrise and moonrise: the list of towns is part of Luna. If you press **Find me**
+instead, your browser and Windows work out where you are, which can use Microsoft's or Google's location
+service. There's more in
 [SECURITY.md](SECURITY.md).
 
 ## Known problems in the beta
@@ -141,6 +143,7 @@ It also builds on Linux, for trying things out in an ordinary browser:
 | `web/faces.js`, `pictures.js`, `chart.js` | The clock faces |
 | `web/globe.js`, `astro.js` | Drawing the planets and the Moon, and working out where they are |
 | `web/live.js`, `zones.js` | The real-time sun and moon, and where the world's time zones are |
+| `towns.go`, `towns.gz` | Finding your town by name (`tools/towns.mjs` makes the list) |
 
 The version is `appVersion` in `main.go`. After changing it or the icon, run
 `python3 tools/winres.py luna.ico 2.1.0`, and put the version behind `icon.png?` in `web/index.html`. After adding a library, font or picture, run
@@ -168,6 +171,7 @@ MIT, by Solless. See [LICENSE](LICENSE). Some things in Luna keep their own lice
 - **Planets, Sun and Moon:** maps from NASA (public domain), Solar System Scope, NestaEric and
   Shady Tex (CC BY 4.0), prepared by [Wakusei Planets](https://github.com/johnmorrisdotca/wakusei-planets).
   See [their credits](web/planets/CREDITS.txt).
+- **Towns:** from [GeoNames](https://www.geonames.org) (CC BY 4.0).
 - **Fonts:** all under the SIL Open Font License. See [the list](web/fonts/LICENSES.txt).
 - **The other faces** were modeled for Luna in [Blender](https://www.blender.org).
   See [their credits](web/faces/CREDITS.txt).

@@ -119,6 +119,15 @@ The signs and runes are cut from the shapes of Noto Sans Symbols and Noto Sans R
 The moon in the cemetery is drawn from the moon map in the planets folder; see its credits.
 
 
+======== Towns ========
+
+The list of towns comes from GeoNames (https://www.geonames.org), CC BY 4.0, by way of the npm packages
+cities.json and all-the-cities (Copyright (c) 2018 Nabil Ashraf, MIT). Luna keeps only names, regions,
+places rounded to a hundredth of a degree, and the order of size.
+
+CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+
+
 ======== Fonts ========
 
 Fonts bundled with Luna

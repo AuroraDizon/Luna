@@ -24,5 +24,8 @@ Only the newest release gets fixes. Luna tells you when there's a new one.
   websites you add see a request from your PC, as they would if you visited them.
 - **Updates** come from this project's releases. Luna only installs a program whose signature and
   checksum match the key built into it, and goes back to the old version if the new one doesn't start.
+- **Your town** is looked up in a list inside Luna, and stays on your PC. Only if you press **Find me**
+  does Luna ask your browser and Windows for your location, which can use Microsoft's or Google's
+  location service.
 - **Nothing else is sent anywhere.** Luna has no accounts and collects nothing. Your settings are kept
   on your PC, in `%AppData%\Luna`.

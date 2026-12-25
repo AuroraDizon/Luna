@@ -20,8 +20,12 @@ body.calm *,body.calm *::before{animation:none!important;transition:none!importa
 #face svg{position:relative}
 #orb{position:absolute;left:50%;top:50%;width:calc(100% * var(--reach));aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none}
 .no-hands .pointers,.no-hands .dialmarks{display:none}
-#place{width:150px;min-height:40px;border-radius:10px;background:color-mix(in srgb,var(--bg) 80%,transparent);border:1px solid color-mix(in srgb,var(--ink) 20%,transparent);padding:0 10px}
-#liveSet .own{margin:10px 0 14px}#city{max-width:180px}
+#liveSet .town{position:relative;display:flex;gap:8px;margin:6px 0}
+#town{flex:1;min-width:0;min-height:40px;border-radius:10px;background:color-mix(in srgb,var(--bg) 80%,transparent);border:1px solid color-mix(in srgb,var(--ink) 20%,transparent);padding:0 12px;user-select:text}
+#towns{position:absolute;z-index:3;top:44px;left:0;right:0;max-height:300px;overflow:auto;border-radius:12px;border:1px solid color-mix(in srgb,var(--acc) 45%,transparent);background:var(--bg);padding:4px}
+#towns div{padding:7px 10px;border-radius:8px;cursor:pointer}#towns div:hover,#towns [aria-selected=true]{background:color-mix(in srgb,var(--acc) 22%,transparent)}
+#towns small{display:block;color:var(--dim)}#townMsg{display:block;margin:0 0 12px;color:var(--dim)}
+#liveSet .own{margin:10px 0 14px}
 .mode-both #face{width:min(calc(min(64cqh,84cqw) * var(--scale)),calc(100cqh - 16vmin - 60px),97cqw)}
 .num{fill:var(--numc);font-family:var(--num),Georgia,serif;text-anchor:middle;dominant-baseline:central}
 .kind-roman .num{font-family:var(--roman),Georgia,serif}
