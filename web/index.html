@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Luna</title>
-<link rel="icon" href="icon.png">
+<link rel="icon" href="icon.png?2.0.4">
 <link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="style.css">
 <script type="module" src="app.js"></script>
@@ -13,6 +13,7 @@
 <canvas id="paper" aria-hidden="true" hidden></canvas>
 <canvas id="sky" aria-hidden="true"></canvas>
 <button id="gear" aria-label="Open settings (S)" title="Settings (S)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1 L13.6 9 L21 6.5 L15 12 L21 17.5 L13.6 15 L12 23 L10.4 15 L3 17.5 L9 12 L3 6.5 L10.4 9 Z"/></svg></button>
+<div id="newer" role="status" hidden><span></span><button class="btn"></button><button class="later" aria-label="Not now" title="Not now">✕</button></div>
 
 <div id="app">
   <main id="stage">
@@ -91,7 +92,7 @@
   </section>
 
   <h3>About</h3>
-  <div class="row"><label for="checks">Look for new versions<small>Asks GitHub twice a day</small></label><input type="checkbox" class="tog" id="checks"></div>
+  <div class="row"><label for="checks">Look for new versions<small>Asks GitHub when you open Luna, and twice a day</small></label><input type="checkbox" class="tog" id="checks"></div>
   <div class="row"><small id="lookMsg" role="status"></small><button class="btn" id="look">Look now</button></div>
   <p class="keys"><kbd>S</kbd> settings <kbd>C</kbd> clock <kbd>N</kbd> news <kbd>T</kbd> stay on top <kbd>F</kbd> or double-click: full screen</p>
   <div class="sig">Luna <span id="version"></span><b>by Solless</b><a href="licenses.txt" id="lic">Licenses</a></div>

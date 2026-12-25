@@ -13,5 +13,6 @@ func openWindow(url, profile string) error { fmt.Println(url); return nil }
 func openInBrowser(s string) error         { fmt.Println("open", s); return nil }
 func tendWindows(func() *bool)             {}
 func bringForward() bool                   { return false }
+func refreshIcons()                        {}
 func showError(s string)                   { fmt.Fprintln(os.Stderr, s) }
 func showNote(s string)                    { fmt.Fprintln(os.Stderr, s) }

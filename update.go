@@ -105,16 +105,22 @@ func fetchSmall(url string) ([]byte, error) {
 	return io.ReadAll(io.LimitReader(r.Body, 1<<20))
 }
 
-// watchUpdates looks now and then, once the window has said that it's switched on.
+// watchUpdates looks for a new version whenever a window opens, and twice a day while one stays open,
+// if the window has said that it's switched on.
 func (a *App) watchUpdates() {
+	var last time.Time
 	for {
-		time.Sleep(8 * time.Second)
+		select {
+		case <-a.opened:
+		case <-time.After(12 * time.Hour):
+		}
+		time.Sleep(4 * time.Second) // the clock comes first
 		a.mu.Lock()
 		on := a.checks
 		a.mu.Unlock()
-		if on {
+		if on && time.Since(last) > time.Minute { // GitHub only answers so many times an hour
+			last = time.Now()
 			a.lookForUpdate(releasesAPI)
-			time.Sleep(12 * time.Hour)
 		}
 	}
 }

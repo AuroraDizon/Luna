@@ -30,6 +30,11 @@ var (
 	pSetForeground  = user32.NewProc("SetForegroundWindow")
 	pGetWindowLong  = user32.NewProc("GetWindowLongPtrW")
 	pSetWindowPos   = user32.NewProc("SetWindowPos")
+	pSendMessage    = user32.NewProc("SendMessageTimeoutW")
+	pPostMessage    = user32.NewProc("PostMessageW")
+	pLoadImage      = user32.NewProc("LoadImageW")
+	pGetDpi         = user32.NewProc("GetDpiForWindow")
+	pChangeNotify   = shell32.NewProc("SHChangeNotify")
 	pPropertyStore  = shell32.NewProc("SHGetPropertyStoreForWindow")
 	pCoInitializeEx = windows.NewLazySystemDLL("ole32.dll").NewProc("CoInitializeEx")
 )
@@ -150,8 +155,11 @@ func tendWindows(wantsTop func() *bool) {
 	for i := 1; ; i++ {
 		top := wantsTop()
 		eachWindow(func(h uintptr) {
-			if !done[h] && i%4 == 1 && tag(h, exe) {
-				done[h] = true
+			if i%4 == 1 {
+				giveIcon(h, !done[h])
+				if !done[h] && tag(h, exe) {
+					done[h] = true
+				}
 			}
 			if top != nil {
 				keepOnTop(h, *top)
@@ -162,6 +170,49 @@ func tendWindows(wantsTop func() *bool) {
 		}
 		time.Sleep(250 * time.Millisecond)
 	}
+}
+
+var icons = map[int]uintptr{} // by size; only tendWindows uses it
+
+// giveIcon puts Luna's own icon on a window and its taskbar button. The browser would show the one
+// it remembers for the page, which can be an older one, and may put that back later.
+func giveIcon(h uintptr, first bool) {
+	const getIcon, setIcon, abortIfHung = 0x7F, 0x80, 2
+	dpi := uintptr(96)
+	if pGetDpi.Find() == nil {
+		if d, _, _ := pGetDpi.Call(h); d != 0 {
+			dpi = d
+		}
+	}
+	for which, size := range []int{16, 32} { // the small one, then the big one
+		size = size * int(dpi) / 96
+		icon := icons[size]
+		if icon == 0 {
+			var self windows.Handle
+			windows.GetModuleHandleEx(0, nil, &self)
+			icon, _, _ = pLoadImage.Call(uintptr(self), 1, 1, uintptr(size), uintptr(size), 0)
+			if icon == 0 {
+				return
+			}
+			icons[size] = icon
+		}
+		var now uintptr
+		ok, _, _ := pSendMessage.Call(h, getIcon, uintptr(which), 0, abortIfHung, 200, uintptr(unsafe.Pointer(&now)))
+		if first || ok != 0 && uint32(now) != uint32(icon) {
+			pPostMessage.Call(h, setIcon, uintptr(which), icon)
+		}
+	}
+}
+
+// refreshIcons asks Windows to forget the icons it remembers, so that shortcuts and pinned buttons
+// show the one in this version.
+func refreshIcons() {
+	if exe, err := os.Executable(); err == nil {
+		if p, err := windows.UTF16PtrFromString(exe); err == nil {
+			pChangeNotify.Call(0x2000, 0x5, uintptr(unsafe.Pointer(p)), 0) // this file has changed
+		}
+	}
+	pChangeNotify.Call(0x08000000, 0, 0, 0)
 }
 
 func keepOnTop(h uintptr, on bool) {

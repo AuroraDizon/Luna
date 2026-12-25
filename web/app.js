@@ -331,11 +331,17 @@ lessMotion.addEventListener('change', () => { apply(); renderNews(); });
 // ---------- Luna's program: it stays as long as this window does, and tells it about new versions
 
 let version = '';
-function showUpdate(u) {
-  const box = $('update'), [text, btn] = box.children; box.hidden = !u; $('gear').classList.toggle('new', !!u); if (!u) return;
-  text.textContent = u.error || (u.stage === 'getting' ? `Getting Luna ${u.version}… ${u.percent}%` : `Luna ${u.version} is out.`);
-  btn.textContent = !u.easy ? 'See it' : u.error ? 'Try again' : 'Update'; btn.disabled = u.stage === 'getting';
-  btn.onclick = () => u.easy ? send('update') : send('open', u.page);
+const LATER = 'luna.later'; // the version that was put off
+function showUpdate(u) { // at the top of the settings, and on the clock until it's put off
+  let later = ''; try { later = localStorage.getItem(LATER); } catch { /* not allowed */ }
+  $('gear').classList.toggle('new', !!u); $('update').hidden = !u; $('newer').hidden = !u || u.version === later && !u.stage; if (!u) return;
+  for (const box of [$('update'), $('newer')]) {
+    const [text, btn] = box.children;
+    text.textContent = u.error || (u.stage === 'getting' ? `Getting Luna ${u.version}… ${u.percent}%` : `Luna ${u.version} is out.`);
+    btn.textContent = !u.easy ? 'See it' : u.error ? 'Try again' : 'Update'; btn.disabled = u.stage === 'getting';
+    btn.onclick = () => u.easy ? send('update') : send('open', u.page);
+  }
+  $('newer').lastElementChild.onclick = () => { try { localStorage.setItem(LATER, u.version); } catch { /* not allowed */ } $('newer').hidden = true; };
 }
 const line = new EventSource('api/stay');
 line.onopen = () => { send('checks', S.checks ? 'on' : 'off').catch(() => {}); send('top', S.onTop ? 'on' : 'off').catch(() => {}); };

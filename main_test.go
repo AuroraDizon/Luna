@@ -162,3 +162,10 @@ func TestSwap(t *testing.T) {
 		t.Error("the old one isn't back")
 	}
 }
+
+// Browsers remember a page's icon by its address, so each version needs its own.
+func TestIconAddress(t *testing.T) {
+	if b, _ := webFS.ReadFile("web/index.html"); !strings.Contains(string(b), `href="icon.png?`+appVersion+`"`) {
+		t.Error("put the version behind icon.png in web/index.html")
+	}
+}

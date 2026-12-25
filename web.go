@@ -46,12 +46,13 @@ type App struct {
 	onTop   *bool       // keep the window above other programs; nil until the window has said
 	checks  bool        // looking for updates is switched on
 	swap    chan string // an update is ready to take over
+	opened  chan bool   // a window has just opened
 	okFile  string      // written when a window has opened, for the version before this one
 }
 
 func newApp(okFile string) *App {
 	a := &App{mux: http.NewServeMux(), client: &http.Client{Timeout: 20 * time.Second}, feeds: map[string]feedCopy{},
-		windows: map[chan []byte]bool{}, leave: time.Now().Add(startWait), swap: make(chan string, 1), okFile: okFile}
+		windows: map[chan []byte]bool{}, leave: time.Now().Add(startWait), swap: make(chan string, 1), opened: make(chan bool, 1), okFile: okFile}
 	pages, _ := fs.Sub(webFS, "web")
 	files := http.FileServerFS(pages)
 	a.mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
@@ -108,6 +109,10 @@ func (a *App) stay(w http.ResponseWriter, r *http.Request) {
 		}
 		a.mu.Unlock()
 	}()
+	select {
+	case a.opened <- true:
+	default:
+	}
 	if a.okFile != "" {
 		os.WriteFile(a.okFile, []byte(appVersion), 0o600)
 	}
