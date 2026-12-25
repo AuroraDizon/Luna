@@ -3,6 +3,7 @@
 
 import {PLANETS, planetAngle, moonAngle, moonName} from './astro.js';
 import {planetPicture, moonPicture, sunPicture, skyDial, corona, REACH} from './globe.js';
+import {metal, METALS} from './metal.js';
 import {CHART} from './chart.js';
 import {art, rosePicture, ROSE} from './pictures.js';
 
@@ -28,7 +29,21 @@ const ROMAN = ['XII', 'I', 'II', 'III', 'IIII', 'V', 'VI', 'VII', 'VIII', 'IX', 
 const dial = id => `<circle cx="200" cy="200" r="192" fill="url(#${id}dial)" stroke="var(--ink)" stroke-opacity=".35"/>
   <circle cx="200" cy="200" r="196" fill="none" stroke="var(--acc)" stroke-opacity=".25" stroke-width=".6"/>`;
 const ticks = (a, b, op = .4) => `<g stroke="var(--ink)" stroke-opacity="${op}" stroke-width=".8">${each(60, i => i % 5 ? spoke(i * 6, a, b) : '')}</g>`;
-const hands = (h, m, s) => `<g class="hh">${h}</g><g class="mh">${m}</g><g class="sh">${s}</g>`;
+// How far the hour and minute hands reach on each face, for hands forged from metal (see metal.js). The planet hands stay planets.
+const TIPS = {live: [106, 44], moon: [106, 44], solar: [108, 46], eclipse: [146, 114], constellation: [106, 58], classic: [106, 48], roman: [104, 46], minimal: [112, 46], cartography: [88, 62], tarot: [140, 98], clockwork: [122, 48], cathedral: [132, 78], baroque: [142, 106], cemetery: [128, 72], forest: [128, 84], zodiac: [142, 100], planetary: [142, 100], runes: [142, 100], roses: [142, 100], nightroses: [142, 100]};
+let forge = null; // while a face is drawn: {id, tips, kind}
+export const forged = k => !!TIPS[k];
+function blade(id, w, tip, tail) {
+  const len = 200 - tip, wide = N(200 - len * .34), half = s => `M200 ${200 + tail}C${200 + s * w * .5} ${200 + tail * .8} ${200 + s * w * .62} ${200 + tail * .3} ${200 + s * w * .55} 200C${200 + s * w * .5} ${N(200 - len * .12)} ${200 + s * w} ${N(200 - len * .2)} ${200 + s * w} ${wide}C${200 + s * w} ${N(200 - len * .55)} ${200 + s * w * .5} ${N(200 - len * .8)} 200 ${tip}`;
+  const all = `${half(-1)}Z${half(1)}Z`;
+  return `<path d="${all}" fill="#000" opacity=".5" transform="translate(1.8 2.6)"/><path d="${all}" fill="url(#${id}metal)" stroke="#07080c" stroke-width="2.2" stroke-linejoin="round" paint-order="stroke"/>
+    <path class="glint" d="${half(-1)}Z" fill="#fff" opacity=".16"/><path class="gloom" d="${half(1)}Z" fill="#05060a" opacity=".34"/>
+    <path d="M200 ${200 + tail}V${tip}" stroke="#fff" stroke-opacity=".42" stroke-width=".5"/><path d="${all}" fill="none" stroke="#f6f8fc" stroke-opacity=".5" stroke-width=".45"/>`;
+}
+function hands(h, m, s) {
+  if (forge) { const [a, b] = forge.tips, w = len => Math.min(9, 3.6 + len * .052); h = blade(forge.id, N(w(200 - a) + .9), a, 20); m = blade(forge.id, N(w(200 - b) * .84), b, 24); }
+  return `<g class="hh">${h}</g><g class="mh">${m}</g><g class="sh">${s}</g>`;
+}
 const hub = `<circle cx="200" cy="200" r="4.5" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.4"/>`;
 const second = (gl, tip = 40) => `<line x1="200" y1="228" x2="200" y2="${tip + 10}" stroke="var(--acc)" stroke-width="1.4" ${gl}/><path d="${star4(200, tip + 6, 6)}" fill="var(--acc)" ${gl}/>`;
 
@@ -86,7 +101,7 @@ const edge = 'stroke="#04050a" stroke-opacity=".8" stroke-width="2.2" stroke-lin
 // a hand like polished metal: one half catches the light
 const steel = (w, tip, tail = 20) => `<path d="M200 ${200 + tail}L${200 - w} 200L200 ${tip}L${200 + w} 200Z" fill="var(--ink)" ${edge}/><path d="M200 ${200 + tail}L${200 + w} 200L200 ${tip}Z" fill="#000" opacity=".38"/>`;
 const needle = (gl, tip = 26) => `<line x1="200.01" y1="230" x2="200" y2="${tip}" stroke="#04050a" stroke-opacity=".55" stroke-width="3.4" stroke-linecap="round"/><line x1="200.01" y1="230" x2="200" y2="${tip}" stroke="var(--acc)" stroke-width="1.5" stroke-linecap="round" ${gl}/>`;
-const cap = `<circle cx="200" cy="200" r="5" fill="var(--ink)" ${edge}/><circle cx="200" cy="200" r="2" fill="#0a0b12"/>`;
+const cap = `<circle class="hub" cx="200" cy="200" r="5" fill="var(--ink)" ${edge}/><circle cx="200" cy="200" r="2" fill="#0a0b12"/>`;
 
 function moon(id, gl, now, small) {
   const a = moonAngle(now), name = moonName(a), full = (1 - Math.cos(a * rad)) / 2;
@@ -99,12 +114,12 @@ function moon(id, gl, now, small) {
 // The Sun by day and the Moon by night. live.js draws them on a canvas behind the marks and hands; without a
 // graphics card for that, and in the settings, a still picture does.
 function live(id, gl, now, small, {orb} = {}) {
-  const L = orb || {}, tint = (c, k) => `<filter id="${id}${k}" color-interpolation-filters="sRGB"><feColorMatrix values="${[1, 3, 5].map((i, n) => [0, 1, 2].map(j => j === n ? parseInt(c.slice(i, i + 2), 16) / 255 : 0).join(' ') + ' 0 0').join(' ')} 0 0 0 1 0"/></filter>`;
+  const L = orb || {}, ring_ = !small && L.nums && L.nums !== 'none', R = small ? 160 : L.r || 138, tint = (c, k) => `<filter id="${id}${k}" color-interpolation-filters="sRGB"><feColorMatrix values="${[1, 3, 5].map((i, n) => [0, 1, 2].map(j => j === n ? parseInt(c.slice(i, i + 2), 16) / 255 : 0).join(' ') + ' 0 0').join(' ')} 0 0 0 1 0"/></filter>`;
   let back = '';
   if (small) back = `<clipPath id="${id}l"><path d="M200 0H0V400H200Z"/></clipPath><clipPath id="${id}r"><path d="M200 0H400V400H200Z"/></clipPath><circle cx="200" cy="200" r="168" fill="#ff9a35" opacity=".5" filter="url(#${id}far)" clip-path="url(#${id}l)"/>${pic(sunPicture(110), 200, 200, 160, `clip-path="url(#${id}l)"`)}${pic(moonPicture(150, 110), 200, 200, 160, `clip-path="url(#${id}r)"`)}`;
-  else if (L.still) back = L.what === 'sun' ? sun(id, 138, false) : `<defs>${tint(L.shade || '#ffffff', 'tint')}</defs>${L.glow && L.there ? `<circle cx="200" cy="200" r="140" fill="${L.shade}" opacity="${N(L.there * (.06 + .2 * (1 - Math.cos(moonAngle(now) * rad)) / 2))}" filter="url(#${id}far)"/>` : ''}<circle cx="200" cy="200" r="137.500" fill="none" stroke="#ccdbf2" stroke-opacity="${N(.5 * (1 - L.there))}"/>${pic(moonPicture(moonAngle(now), 760), 200, 200, 138, `opacity="${N(.14 + .86 * L.there)}" filter="url(#${id}tint)"${L.south ? ' transform="rotate(180 200 200)"' : ''}`)}`;
-  return `${back}${small ? '' : `<circle cx="200" cy="200" r="138" fill="transparent"><title>${L.name || ''}</title></circle><defs><path id="${id}arc" d="M40 200A160 160 0 0 0 360 200"/></defs>
-    <g class="dialmarks">${fine()}</g><text class="cap" font-size="11"><textPath href="#${id}arc" startOffset="50%">${L.words || ''}</textPath></text>`}
+  else if (L.still) back = L.what === 'sun' ? sun(id, R, false) : `<defs>${tint(L.shade || '#ffffff', 'tint')}</defs>${L.glow && L.there ? `<circle cx="200" cy="200" r="${R + 2}" fill="${L.shade}" opacity="${N(L.there * (.06 + .2 * (1 - Math.cos(moonAngle(now) * rad)) / 2))}" filter="url(#${id}far)"/>` : ''}<circle cx="200" cy="200" r="${R - .5}" fill="none" stroke="#ccdbf2" stroke-opacity="${N(.5 * (1 - L.there))}"/>${pic(moonPicture(moonAngle(now), 760), 200, 200, R, `opacity="${N(.14 + .86 * L.there)}" filter="url(#${id}tint)"${L.south ? ' transform="rotate(180 200 200)"' : ''}`)}`;
+  return `${back}${small ? '' : `<circle cx="200" cy="200" r="${R}" fill="transparent"><title>${L.name || ''}</title></circle><defs><path id="${id}arc" d="${ring_ ? 'M2 200A198 198 0 0 0 398 200' : 'M40 200A160 160 0 0 0 360 200'}"/></defs>
+    <g class="dialmarks">${ring_ ? `${fine(180, 184).replace(/<path class="mark line".*?\/>/g, '')}<g stroke="var(--acc)" stroke-width="1.8">${each(12, i => spoke(i * 30, 178, 184))}</g>${each(12, i => number(i, 156, L.nums === 'roman' ? 24 : 27, L.nums === 'roman' ? ROMAN[i] : i || 12, L.nums === 'roman' ? `transform="rotate(${i * 30} ${at(i * 30, 156)})"` : ''))}` : fine()}</g><text class="cap" font-size="11"><textPath href="#${id}arc" startOffset="50%">${L.words || ''}</textPath></text>`}
     <g class="pointers">${hands(steel(6, 106), steel(4.4, 44), needle(gl))}${cap}</g>`;
 }
 
@@ -147,7 +162,7 @@ const shadow = d => `<path d="${d}" fill="#000" opacity=".34" transform="transla
 const cut = (w, tip, tail = 24) => { const m = N(tip + (200 - tip) * .30), d = `M200 ${200 + tail}L${200 - w * .55} 200L${N(200 - w * .42)} ${m + 10}Q${200 - w} ${m + 3} ${N(200 - w * .75)} ${m - 5}L200 ${tip}L${N(200 + w * .75)} ${m - 5}Q${200 + w} ${m + 3} ${N(200 + w * .42)} ${m + 10}L${200 + w * .55} 200Z`;
   return `${shadow(d)}<path d="${d}" fill="var(--ink)" class="cut"/><path d="M200 ${200 + tail}L${200 + w * .55} 200L${N(200 + w * .42)} ${m + 10}Q${200 + w} ${m + 3} ${N(200 + w * .75)} ${m - 5}L200 ${tip}Z" fill="#000" opacity=".30"/>`; };
 const thin = (tip, gl) => `<line x1="201" y1="228" x2="201" y2="${tip + 2}" stroke="#000" stroke-opacity=".3" stroke-width="1.8"/><line x1="200.01" y1="226" x2="200" y2="${tip}" stroke="var(--acc)" stroke-width="1.3" stroke-linecap="round" ${gl}/>`;
-const pin = `<circle cx="200.8" cy="201.4" r="6.2" fill="#000" opacity=".35"/><circle cx="200" cy="200" r="5.6" fill="var(--ink)" stroke="#000" stroke-opacity=".5" stroke-width=".8"/><circle cx="199" cy="198.8" r="2.4" fill="#fff" opacity=".35"/>`;
+const pin = `<circle cx="200.8" cy="201.4" r="6.2" fill="#000" opacity=".35"/><circle class="hub" cx="200" cy="200" r="5.6" fill="var(--ink)" stroke="#000" stroke-opacity=".5" stroke-width=".8"/><circle cx="199" cy="198.8" r="2.4" fill="#fff" opacity=".35"/>`;
 const figures = (r, size, more = '') => each(12, i => number(i, r, i % 3 ? size * .86 : size, i || 12, more));
 const inner = (gl, h = 142, m = 100) => `${hands(cut(6.4, h), cut(5, m), thin(m - 2, gl))}<g class="pin">${pin}</g>`;
 
@@ -246,15 +261,17 @@ export const middle = k => { const b = BOX[k]?.split(' '); return b ? (200 - b[1
 const DRAW = {clockwork, cathedral: scene('cathedral', 143, 23, 132, 78), baroque: scene('baroque', 107.5, 17, 142, 106), cemetery: scene('cemetery', 159, 25, 128, 72), forest: scene('forest', 122, 25, 128, 84), tarot, cartography, zodiac: ring('zodiac'), planetary: ring('planetary'), runes: ring('runes'), roses, nightroses, constellation, planets, solar, live, moon, eclipse, classic, roman, minimal};
 export const faceOf = k => DRAW[k] ? k : 'constellation';
 
-/** The face as SVG. id keeps the names inside one drawing apart from another's; glow is 0 to 2; rose is the color of the roses, ready is called when a picture has come in, and orb is what the live face shows. */
-export function drawFace(kind, {id = 'f', glow = 1, now = Date.now(), small = false, rose, ready, orb} = {}) {
+/** The face as SVG. id keeps the names inside one drawing apart from another's; glow is 0 to 2; rose is the color of the roses, ready is called when a picture has come in, orb is what the live face shows, and metal is what the hands are forged from. */
+export function drawFace(kind, {id = 'f', glow = 1, now = Date.now(), small = false, rose, ready, orb, metal: kindOfMetal} = {}) {
   const gl = glow && !small ? `filter="url(#${id}gl)"` : '';
   const box = 'x="0" y="0" width="400" height="400" filterUnits="userSpaceOnUse"';
+  const k = faceOf(kind), forgedNow = !small && METALS[kindOfMetal] && TIPS[k]; forge = forgedNow ? {id, tips: TIPS[k]} : null;
+  const body = DRAW[k](id, gl, now, small, {rose, ready, orb}), strip = forgedNow ? `<pattern id="${id}metal" patternUnits="userSpaceOnUse" x="180" y="0" width="40" height="240"><image href="${metal(kindOfMetal)}" width="40" height="240"/></pattern>` : ''; forge = null;
   return `<svg viewBox="${BOX[faceOf(kind)] || '0 0 400 400'}" aria-hidden="true"><defs>
     <filter id="${id}gl" ${box}><feGaussianBlur stdDeviation="${N(3 * glow) || 1}" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
     <filter id="${id}soft" ${box}><feGaussianBlur stdDeviation="1.6"/></filter><filter id="${id}far" ${box}><feGaussianBlur stdDeviation="16"/></filter><filter id="${id}near" ${box}><feGaussianBlur stdDeviation="6"/></filter>
-    <radialGradient id="${id}dial"><stop offset="0" stop-color="var(--bg2)" stop-opacity=".7"/><stop offset="1" stop-color="var(--bg)" stop-opacity=".2"/></radialGradient></defs>
-    ${DRAW[faceOf(kind)](id, gl, now, small, {rose, ready, orb})}</svg>`;
+    <radialGradient id="${id}dial"><stop offset="0" stop-color="var(--bg2)" stop-opacity=".7"/><stop offset="1" stop-color="var(--bg)" stop-opacity=".2"/></radialGradient>${strip}</defs>
+    ${forgedNow ? body.replace(/(class="hub"[^>]*fill=")var\(--ink\)/, `$1url(#${id}metal)`) : body}</svg>`;
 }
 
 /** Turns the hands of a drawn face. */
@@ -262,6 +279,7 @@ export function setHands(svg, h, m, s, still = false) {
   const works = svg.querySelector('.works'); if (works) turnWorks(works, m, still);
   for (const [c, a] of [['.hh', h * 30], ['.mh', m * 6], ['.sh', s * 6]]) {
     const g = svg.querySelector(c); g.setAttribute('transform', `rotate(${a.toFixed(2)} 200 200)`);
+    const glint = g.querySelector('.glint'); if (glint) { const face = Math.cos((a + 45) * rad); glint.setAttribute('opacity', (.17 + .15 * face).toFixed(2)); glint.nextElementSibling.setAttribute('opacity', (.27 + .17 * face).toFixed(2)); } // the light comes from the upper left, and plays over the metal as the hand goes round
     const b = g.querySelector('.up'); if (!b) continue;
     const d = b.dataset, i = +d.body, step = Math.round(a / 3) * 3; b.setAttribute('transform', `rotate(${(-a).toFixed(2)} 200 ${d.y})`);
     if (d.at === String(step)) continue; // a new picture only when the light has moved enough to see

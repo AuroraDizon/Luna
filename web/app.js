@@ -1,4 +1,5 @@
-import {FACES, GROUPS, middle, faceOf, drawFace, setHands} from './faces.js';
+import {FACES, GROUPS, middle, faceOf, drawFace, setHands, forged} from './faces.js';
+import {METALS} from './metal.js';
 import {ROSE} from './pictures.js';
 import {loadMaps, noise, STARLIGHT} from './globe.js';
 import {liveSky, REACH} from './live.js';
@@ -35,8 +36,9 @@ const ROSES = {Purple: ROSE, Lavender: '#b9a0e6', Crimson: '#a3122a', Scarlet: '
 const SUNS = {Gold: '#ff9a20', Amber: '#ffb52e', Orange: '#ff6f1c', Red: '#ee3a1e', White: '#ffe9c8', Pink: '#ff7fa6', Violet: '#a878ff', Blue: '#5f9dff', Teal: '#35cdb8', Green: '#7fcf4e'};
 const MOONS = {Natural: '#ffffff', Silver: '#d5e2fa', Harvest: '#ffc477', Copper: '#e8854f', Blood: '#d8493a', Pink: '#ffb0cb', Violet: '#c4a4ff', Blue: '#86b4ff', Teal: '#86e6da', Green: '#aee69c'};
 const isLive = () => S.face === 'live' && S.clock && S.mode !== 'digital', darkSky = () => isLive() && S.liveSky;
+const manyStars = () => isLive() && shade(colors().bg) < .2;
 const colors = () => { let T = S.theme === 'custom' ? S.custom : THEMES[S.theme];
-  if (darkSky()) { const light = shade(T.bg) > .06 || T.paper; T = {...T, ...(light ? {ink: '#e6eaf4', dim: '#98a1b8', acc: '#f0b45a', hand: '', num: ''} : {}), paper: false, bg: '#020309', bg2: '#070b18'}; }
+  if (darkSky()) { const on = (c, or, k = 4) => c && clash(c, '#0a0d18', k) ? or : c; T = {...T, ink: on(T.ink, '#e6eaf4'), dim: on(T.dim, '#98a1b8', 3), acc: on(T.acc, '#f0b45a', 3), hand: on(T.hand, ''), num: on(T.num, ''), paper: false, bg: '#020309', bg2: '#070b18'}; }
   return S.accent ? {...T, acc: S.accent} : T; }; // the accent is chosen apart from the sky
 // family, name, size next to the others, and what to use for words (some have only figures, or are hard to read)
 const FONTS = [
@@ -48,7 +50,7 @@ const DEF = {
   v: 2, clock: true, news: true, theme: 'nebula', mode: 'analog', face: 'constellation', font: 'Cormorant Garamond', scale: 100, glow: 100, h24: false, secs: true, showDate: true,
   stars: true, falling: true, hourLights: true, still: false, onTop: false, touchNote: false, vol: 50, layout: 'ticker', newsSize: 100, speed: 60, refresh: 15, perSrc: 10, checks: true,
   custom: null, accent: null, rose: ROSE,
-  liveShow: 'auto', sunShade: SUNS.Gold, moonShade: MOONS.Natural, sunMoves: true, moonGlow: true, liveSky: true, liveHands: true, town: '', place: null, // place is [latitude, longitude], and town its name
+  liveShow: 'auto', sunShade: SUNS.Gold, moonShade: MOONS.Natural, sunMoves: true, moonGlow: true, liveSky: true, liveHands: true, liveNums: 'none', metal: 'plain', town: '', place: null, // place is [latitude, longitude], and town its name
   sources: [
     {name: 'BBC World', url: 'https://feeds.bbci.co.uk/news/world/rss.xml', on: true},
     {name: 'NPR', url: 'https://feeds.npr.org/1001/rss.xml', on: true},
@@ -74,6 +76,8 @@ function load() {
   if (!/^#[0-9a-f]{6}$/i.test(s.rose)) s.rose = DEF.rose;
   if (!/^#[0-9a-f]{6}$/i.test(s.sunShade)) s.sunShade = DEF.sunShade;
   if (!/^#[0-9a-f]{6}$/i.test(s.moonShade)) s.moonShade = DEF.moonShade;
+  if (!['none', 'plain', 'roman'].includes(s.liveNums)) s.liveNums = 'none';
+  if (!METALS[s.metal]) s.metal = 'plain';
   if (!Array.isArray(s.place) || !s.place.every(Number.isFinite)) s.place = null;
   if (!s.place || typeof s.town !== 'string') s.town = '';
   if (!FONTS.some(f => f[0] === s.font)) s.font = DEF.font;
@@ -94,7 +98,7 @@ let starsFor, stars = [], falls = [], W = 0, H = 0, nextFall = performance.now()
 function sizeSky() {
   const dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight;
   cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  starsFor = darkSky(); const many = starsFor;
+  starsFor = manyStars(); const many = starsFor;
   stars = Array.from({length: Math.round(W * H / (many ? 620 : 2600))}, () => { const m = Math.random() ** (many ? 5.5 : 9); // a great many faint ones, very few bright ones
     return {x: Math.random() * W, y: Math.random() * H, r: .28 + (many ? 1.2 : 1) * m, a: .14 + .5 * Math.random() ** 2.5 + .6 * m, c: STARLIGHT[Math.random() * 5 | 0], p: Math.random() * 6.28, s: .3 + Math.random() * 1.2, v: .02 + Math.random() * .05}; });
   drawPaper();
@@ -136,7 +140,7 @@ function drawPaper() {
 // ---------- the clock
 
 // The real-time face: which of the two is up, and the canvas they're drawn on.
-const orb = document.createElement('canvas'); orb.id = 'orb'; orb.style.setProperty('--reach', REACH * 138 / 200);
+const orb = document.createElement('canvas'); orb.id = 'orb'; const orbR = () => S.liveHands && S.liveNums !== 'none' ? 122 : 138; // numerals need some room
 let drawOrb, orbKey = '', orbAt = 0, orbCost = 0, orbSlow = false, upNow = '';
 const zone = () => { const z = Intl.DateTimeFormat().resolvedOptions().timeZone; return ZONES[z] ? z : OLD[z] || ''; };
 const whereAmI = () => S.place || ZONES[zone()] || [35, -new Date().getTimezoneOffset() / 4]; // without a name, the clock still tells how far round the world
@@ -146,7 +150,7 @@ function liveNow() {
   const there = what === 'sun' ? 1 : +(ease(0, 7, high) * ease(7, 18, round)).toFixed(3); // the Moon takes about forty minutes to fade in once it has risen, and to fade out before it sets; when new, it stays a ghost
   let words = what === 'sun' ? '' : high > 0 ? name : `${name} · below the horizon`;
   if (S.place) { const next = nextCrossing(height, t, place); if (next) words = `${name} · ${high > 0 ? 'sets' : 'rises'} ${new Date(next).toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit', hourCycle: S.h24 ? 'h23' : 'h12'})}`; }
-  return {what, name, words, there, glow: S.moonGlow, south: place[0] < 0, shade: what === 'sun' ? S.sunShade : S.moonShade, still: !drawOrb};
+  return {what, name, words, there, nums: S.liveHands ? S.liveNums : 'none', r: orbR(), glow: S.moonGlow, south: place[0] < 0, shade: what === 'sun' ? S.sunShade : S.moonShade, still: !drawOrb};
 }
 async function startOrb() {
   try { const i = new Image(); i.src = 'planets/moon.webp'; await i.decode(); drawOrb = liveSky(orb, i) || null; } catch { drawOrb = null; }
@@ -166,7 +170,7 @@ function moveOrb(t) {
 }
 
 let faceSvg, faceAt = 0, lastHour = new Date().getHours();
-function buildFace() { faceAt = Date.now(); const was = upNow.what; upNow = isLive() ? liveNow() : ''; if (was && upNow && was !== upNow.what && !calm()) orb.animate([{opacity: 0}, {opacity: 1}], 4000); $('face').innerHTML = drawFace(S.face, {glow: S.glow / 100, rose: S.rose, ready: buildFace, orb: upNow}); if (upNow && drawOrb) $('face').prepend(orb); faceSvg = $('face').querySelector('svg'); turnHands(new Date()); }
+function buildFace() { faceAt = Date.now(); const was = upNow.what; upNow = isLive() ? liveNow() : ''; if (was && upNow && was !== upNow.what && !calm()) orb.animate([{opacity: 0}, {opacity: 1}], 4000); $('face').innerHTML = drawFace(S.face, {glow: S.glow / 100, rose: S.rose, ready: buildFace, orb: upNow, metal: S.metal}); orb.style.setProperty('--reach', REACH * orbR() / 200); if (upNow && drawOrb) $('face').prepend(orb); faceSvg = $('face').querySelector('svg'); turnHands(new Date()); }
 function turnHands(d) {
   const s = d.getSeconds() + (calm() ? 0 : d.getMilliseconds() / 1000), m = d.getMinutes() + s / 60, h = d.getHours() % 12 + m / 60;
   setHands(faceSvg, h, m, s, calm());
@@ -266,7 +270,7 @@ function build() {
 }
 const setShade = (k, v) => { S[k] = v; save(); showLive(); buildFace(); };
 function showLive() {
-  $('liveSet').hidden = S.face !== 'live'; press($('suns'), 'v', S.sunShade); press($('moons'), 'v', S.moonShade); $('ownSun').value = S.sunShade; $('ownMoon').value = S.moonShade;
+  $('liveSet').hidden = S.face !== 'live'; $('metalLab').hidden = $('metalSet').hidden = !forged(S.face); $('skyMsg').textContent = darkSky() ? 'The real-time sun and moon has its own dark, starry sky. Pick a sky here to use that one instead.' : ''; press($('suns'), 'v', S.sunShade); press($('moons'), 'v', S.moonShade); $('ownSun').value = S.sunShade; $('ownMoon').value = S.moonShade;
   if (!$('townMsg').dataset.said) $('townMsg').textContent = S.place ? S.town : zone() ? `Going by your PC’s clock: near ${zone().split('/').pop().replaceAll('_', ' ')}` : 'Going by your PC’s clock';
 }
 
@@ -333,6 +337,9 @@ function ownColor(k, v) { // starts from the colors in use
   if (k === 'acc') return setAccent(v);
   const T = S.theme === 'custom' ? S.custom : THEMES[S.theme], c = S.custom = {ownGlow: false, ...T, hand: T.hand || T.ink, num: T.num || T.ink, [k]: v}; delete c.name; delete c.note;
   if (k === 'bg2') c.ownGlow = true;
+  if (k === 'hand' || k === 'num') c[k + 'Own'] = true;
+  if (k === 'hand' && S.metal !== 'plain') { S.metal = 'plain'; buildFace(); }
+  if (isLive() && ['bg', 'bg2', 'paper'].includes(k)) S.liveSky = false;
   if (k === 'bg' && !c.ownGlow) c.bg2 = mix(v, '#ffffff', shade(v) > .3 ? .6 : .14); // the glow follows the background until it's picked
   if (k === 'bg' || k === 'ink') c.dim = mix(c.ink, c.bg, .38);
   S.theme = 'custom'; save(); buildThemes(); apply(); sky(performance.now(), 0);
@@ -341,10 +348,10 @@ function apply() {
   const r = document.documentElement.style, T = colors(), font = FONTS.find(f => f[0] === S.font);
   for (const k of ['bg', 'bg2', 'ink', 'dim', 'acc', 'acc2']) r.setProperty('--' + k, T[k]);
   r.setProperty('--hand', T.hand || T.ink); r.setProperty('--numc', T.num || T.ink); r.setProperty('--on', bestOn(T.acc)); r.colorScheme = shade(T.bg) > .3 ? 'light' : 'dark';
-  const seen = (c, or) => clash(c, '#0a0d18', 4) ? or : c, on = $('app').style; // on the faces with a night sky of their own, which is always dark
+  const day = isLive() && shade(T.bg) > .2, seen = (c, or) => day ? c : clash(c, '#0a0d18', 4) ? or : c, on = $('app').style; // on the faces with a night sky of their own, which is always dark
   on.setProperty('--sink', seen(T.ink, '#eef1f8')); on.setProperty('--shand', seen(T.hand || T.ink, '#eef1f8')); on.setProperty('--snum', seen(T.num || T.ink, '#eef1f8')); on.setProperty('--sacc', seen(T.acc, '#f0b45a'));
   for (const [k, c] of [['hand', T.hand], ['num', T.num]]) { // faces with a dial of their own have hands to match, until you pick others
-    const own = S.theme === 'custom' && c && c !== T.ink; for (const [n, back] of [['d', '#0a0d18'], ['l', '#8f8d86']]) if (own && !clash(c, back, 2.5)) on.setProperty(`--${n}${k}`, c); else on.removeProperty(`--${n}${k}`); }
+    const picked = S.theme === 'custom' && T[k + 'Own'], own = picked || S.theme === 'custom' && c && c !== T.ink; for (const [n, back] of [['d', '#0a0d18'], ['l', '#8f8d86']]) if (own && (picked || !clash(c, back, 2.5))) on.setProperty(`--${n}${k}`, c); else on.removeProperty(`--${n}${k}`); }
   drawPaper(); $('ownPaper').checked = !!T.paper;
   const d = $('drawer').style, ink = clash(T.ink, T.bg, 4) ? bestOn(T.bg) : T.ink; // the settings stay readable, whatever was picked
   d.setProperty('--ink', ink); d.setProperty('--dim', clash(T.dim, T.bg, 3) ? mix(ink, T.bg, .3) : T.dim); const acc = clash(T.acc, T.bg, 2.2) ? ink : T.acc; d.setProperty('--acc', acc); d.setProperty('--on', bestOn(acc));
@@ -353,7 +360,7 @@ function apply() {
   r.setProperty('--scale', S.scale / 100); r.setProperty('--glow', S.glow / 100 * (shade(T.bg) > .2 ? .3 : 1)); r.setProperty('--news', S.newsSize / 100);
   r.setProperty('--num', `'${S.font}'`); r.setProperty('--text', `'${font[3] || S.font}'`); r.setProperty('--roman', `'${['DSEG7 Classic', 'VT323', 'Space Mono', 'Audiowide', 'Orbitron'].includes(S.font) ? 'Cinzel' : S.font}'`);
   $('digital').style.zoom = font[2];
-  $('app').className = `mode-${S.mode} lay-${S.layout} ${S.clock ? '' : 'no-clock'} ${S.news ? '' : 'no-news'} ${S.secs ? '' : 'no-secs'} ${isLive() && !S.liveHands ? 'no-hands' : ''}`; showLive(); if (starsFor !== darkSky() && W) sizeSky();
+  $('app').className = `mode-${S.mode} lay-${S.layout} ${S.clock ? '' : 'no-clock'} ${S.news ? '' : 'no-news'} ${S.secs ? '' : 'no-secs'} ${isLive() && !S.liveHands ? 'no-hands' : ''}`; showLive(); if (starsFor !== manyStars() && W) sizeSky();
   $('face').className = 'kind-' + S.face; document.body.classList.toggle('calm', calm());
   $('gear').style.cssText = S.news && S.clock && S.layout === 'side' ? 'right:auto;left:14px' : '';
   $('clockSet').hidden = !S.clock; $('newsSet').hidden = !S.news; $('volRow').hidden = !S.touchNote; $('faceSet').hidden = S.mode === 'digital'; $('roseSet').hidden = S.face !== 'roses'; $('ownRose').value = S.rose; press($('roses'), 'v', S.rose);
@@ -364,12 +371,13 @@ function apply() {
   shown = ''; tick(new Date()); fit();
 }
 function set(k, v) {
-  if (S[k] === v) return;
-  S[k] = v;
+  const hidden = k === 'theme' && darkSky(); // a sky that's picked is meant to be seen, also when it was picked before
+  if (S[k] === v && !hidden) return;
+  S[k] = v; if (hidden) S.liveSky = false;
   if (k === 'clock' && !v) S.news = true; // one of them always stays
   if (k === 'news' && !v) S.clock = true;
   save(); apply();
-  if (['face', 'glow', 'mode', 'clock', 'news', 'liveShow', 'moonGlow', 'h24'].includes(k)) buildFace();
+  if (['face', 'glow', 'mode', 'clock', 'news', 'liveShow', 'liveNums', 'liveHands', 'metal', 'moonGlow', 'h24'].includes(k)) buildFace();
   if (k === 'font') digitWidth(v);
   if (['clock', 'news', 'layout', 'speed', 'newsSize', 'still'].includes(k)) renderNews();
   if (k === 'refresh') schedule();

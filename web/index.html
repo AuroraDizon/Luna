@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Luna</title>
-<link rel="icon" href="icon.png?2.1.0">
+<link rel="icon" href="icon.png?2.2.0">
 <link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="style.css">
 <script type="module" src="app.js"></script>
@@ -41,6 +41,7 @@
   <div class="row"><label for="onTop">Stay on top<small>Keeps Luna above your other apps. Press T</small></label><input type="checkbox" class="tog" id="onTop"></div>
 
   <h3>The sky</h3>
+  <small id="skyMsg" role="status"></small>
   <div class="swatches" id="themes"></div>
   <div class="lab">Accent color<small>The first one is the sky's own</small></div>
   <div class="accents" id="accents"></div>
@@ -56,9 +57,11 @@
     <h3>The clock</h3>
     <div class="row"><span>Show</span><div class="seg" data-k="mode"><button data-v="analog">Face</button><button data-v="digital">Numerals</button><button data-v="both">Both</button></div></div>
     <div id="faceSet"><div id="faces"></div>
+      <div class="lab" id="metalLab">Clock hands<small>Forged metal shows its layers, and the light plays over it as they turn</small></div><div class="seg" id="metalSet" data-k="metal"><button data-v="plain">Plain</button><button data-v="damascus">Damascus steel</button><button data-v="blued">Blued</button><button data-v="bronze">Bronze</button></div>
       <div id="roseSet"><div class="lab">Rose color<small>Just for the roses, whatever the sky</small></div><div class="accents" id="roses"></div><div class="own"><label><input type="color" id="ownRose">Any color you like</label></div></div>
       <div id="liveSet">
         <div class="row"><span>Real-time sky</span><div class="seg" data-k="liveShow"><button data-v="auto">By the hour</button><button data-v="sun">Sun</button><button data-v="moon">Moon</button></div></div>
+        <div class="row"><span>Round it</span><div class="seg" data-k="liveNums"><button data-v="none">Marks</button><button data-v="plain">12</button><button data-v="roman">XII</button></div></div>
         <div class="lab">Where you are<small>For when the sun and moon rise and set. Your town stays on your PC</small></div>
         <div class="town"><input id="town" placeholder="Type your town" aria-label="Your town" role="combobox" aria-expanded="false" aria-controls="towns" aria-autocomplete="list" autocomplete="off" spellcheck="false"><button class="btn" id="findMe" title="Asks your browser and Windows where you are, only when you press it">Find me</button><div id="towns" role="listbox" aria-label="Towns" hidden></div></div>
         <small id="townMsg" role="status"></small>
@@ -66,7 +69,7 @@
         <div class="lab">Shade of the moon</div><div class="accents" id="moons"></div><div class="own"><label><input type="color" id="ownMoon">Any color you like</label></div>
         <div class="row"><label for="sunMoves">Living sun<small>The surface churns, and sunspots come and go</small></label><input type="checkbox" class="tog" id="sunMoves"></div>
         <div class="row"><label for="moonGlow">The moon's glow<small>Faint light round its edge, slowly brighter and dimmer</small></label><input type="checkbox" class="tog" id="moonGlow"></div>
-        <div class="row"><label for="liveSky">Dark, starry sky<small>Many bright stars, whatever sky you picked above</small></label><input type="checkbox" class="tog" id="liveSky"></div>
+        <div class="row"><label for="liveSky">Dark, starry sky<small>Turns off by itself when you pick a sky or sky color above</small></label><input type="checkbox" class="tog" id="liveSky"></div>
         <div class="row"><label for="liveHands">Clock hands and marks<small>Off leaves just the sun or moon</small></label><input type="checkbox" class="tog" id="liveHands"></div>
       </div></div>
     <div class="lab">Numerals</div>

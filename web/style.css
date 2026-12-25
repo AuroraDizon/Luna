@@ -174,3 +174,5 @@ kbd{font:500 11px var(--ui);border:1px solid color-mix(in srgb,var(--ink) 25%,tr
 .sig a{color:var(--dim);font-size:15px}
 #licText{white-space:pre-wrap;font:11px/1.5 ui-monospace,Consolas,monospace;color:var(--dim);max-height:300px;overflow:auto;user-select:text}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#skyMsg{display:block;color:var(--dim);margin:0 0 8px}#skyMsg:empty{display:none}
+#metalSet{flex-wrap:wrap;margin:6px 0 12px}

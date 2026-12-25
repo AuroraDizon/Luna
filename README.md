@@ -31,6 +31,10 @@ of apps, next to [Sol Light](https://github.com/AuroraDizon/SolLight), the sun.
 | ![A thin silver outline of the moon](docs/screenshots/live-ghost.jpg) | ![A blue sun, without clock hands](docs/screenshots/live-blue.jpg) |
 | **While the moon is below the horizon, or new,** it's a ghost of itself. It fades in as it rises and out as it sets. | **Both come in any shade you like,** and the motion, the glow and the clock hands each switch off. |
 
+Put plain or Roman numerals round it if you like, and forge the clock hands from Damascus steel, blued steel or bronze. The metal hands work on almost every face.
+
+![Roman numerals and Damascus steel hands, round the moon in the dark and the sun in a navy blue sky](docs/screenshots/live-damascus.jpg)
+
 **Tonight's moon** shows the Moon as it is right now. **Solar system today** has every planet where it
 really is. And the **roses** grow in any color you like:
 
@@ -142,11 +146,12 @@ It also builds on Linux, for trying things out in an ordinary browser:
 | `web/app.js` | The window: settings, skies and news |
 | `web/faces.js`, `pictures.js`, `chart.js` | The clock faces |
 | `web/globe.js`, `astro.js` | Drawing the planets and the Moon, and working out where they are |
+| `web/metal.js` | The Damascus pattern on the clock hands |
 | `web/live.js`, `zones.js` | The real-time sun and moon, and where the world's time zones are |
 | `towns.go`, `towns.gz` | Finding your town by name (`tools/towns.mjs` makes the list) |
 
 The version is `appVersion` in `main.go`. After changing it or the icon, run
-`python3 tools/winres.py luna.ico 2.1.0`, and put the version behind `icon.png?` in `web/index.html`. After adding a library, font or picture, run
+`python3 tools/winres.py luna.ico 2.2.0`, and put the version behind `icon.png?` in `web/index.html`. After adding a library, font or picture, run
 `sh tools/licenses.sh`.
 
 ## Making your own version
@@ -157,9 +162,9 @@ updates from your own releases:
 1. `go run ./tools/signrelease -newkey update.key` makes a key and prints its public half. Keep
    `update.key` private and backed up.
 2. Put your repository and the public half at the top of `update.go`.
-3. For each release, run `go run ./tools/signrelease -key update.key -version 2.1.0 -out release Luna.exe`
+3. For each release, run `go run ./tools/signrelease -key update.key -version 2.2.0 -out release Luna.exe`
    and add `Luna.exe`, `Luna-update.json` and `Luna-update.json.sig` to a release tagged
-   `v2.1.0`. Releases marked "pre-release" aren't seen.
+   `v2.2.0`. Releases marked "pre-release" aren't seen.
 
 Pull requests are welcome too. Small, focused changes are the easiest to look at.
 
