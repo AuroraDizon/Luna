@@ -1,0 +1,7 @@
+Luna.exe
+/Luna
+/luna
+*.key
+*.old
+*.new
+__pycache__/

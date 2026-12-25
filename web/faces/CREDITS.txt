@@ -1,0 +1,5 @@
+The pictures in this folder were modeled and lit for Luna by Solless, with Blender (blender.org).
+The signs and runes are cut from the shapes of Noto Sans Symbols and Noto Sans Runic
+(Copyright The Noto Project Authors, SIL Open Font License 1.1), the lettering on the tarot card from Cinzel
+(Copyright The Cinzel Project Authors, SIL Open Font License 1.1).
+The moon in the cemetery is drawn from the moon map in the planets folder; see its credits.

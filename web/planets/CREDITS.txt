@@ -1,0 +1,20 @@
+Pictures of the Sun, Moon and planets
+
+The maps come from Wakusei Planets (https://github.com/johnmorrisdotca/wakusei-planets, MIT,
+Copyright (c) 2026 John Morris), which prepared and resized them from:
+
+- Moon: NASA's Scientific Visualization Studio, CGI Moon Kit (Ernie Wright, Noah Petro), Lunar
+  Reconnaissance Orbiter. Public domain. https://svs.gsfc.nasa.gov/4720
+- Earth: NASA Earth Observatory, Blue Marble Next Generation (Reto Stockli). Public domain.
+- Mars: NASA / JPL / USGS, Viking color mosaic. Public domain.
+- Jupiter: NASA / JPL / Space Science Institute, Cassini map PIA07782. Public domain.
+- Venus: NASA / JPL, Magellan radar map. Public domain.
+- Saturn's rings: NASA / JPL / Space Science Institute, Cassini. Public domain.
+- Sun and Neptune: Solar System Scope (https://www.solarsystemscope.com/textures/), CC BY 4.0.
+- Saturn: Solar System Scope, with poles by NestaEric (https://sketchfab.com/Nestaeric), CC BY 4.0.
+- Mercury: "Mercury Realistic 8K" by Shady Tex, and Solar System Scope, CC BY 4.0.
+- Uranus: "Uranus" by NestaEric (https://sketchfab.com/Nestaeric), CC BY 4.0.
+
+CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+Luna wraps the maps round a globe, lights them, and tints Venus the color it has to the eye.
+None of these people or organizations endorse Luna.

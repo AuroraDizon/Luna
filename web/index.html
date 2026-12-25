@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Luna</title>
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<canvas id="paper" aria-hidden="true" hidden></canvas>
+<canvas id="sky" aria-hidden="true"></canvas>
+<button id="gear" aria-label="Open settings (S)" title="Settings (S)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1 L13.6 9 L21 6.5 L15 12 L21 17.5 L13.6 15 L12 23 L10.4 15 L3 17.5 L9 12 L3 6.5 L10.4 9 Z"/></svg></button>
+
+<div id="app">
+  <main id="stage">
+    <div id="face" role="img" aria-label="Clock"></div>
+    <div id="digital"></div>
+    <div id="date"></div>
+  </main>
+  <aside id="news" aria-label="News">
+    <div id="newsHead">Dispatches</div>
+    <div id="scroller"><div id="newsMsg">Gathering the dispatches…</div><div id="track"></div></div>
+  </aside>
+</div>
+
+<aside id="drawer" aria-label="Settings" inert>
+  <button id="close" aria-label="Close settings">✕</button>
+  <h2><img src="icon.png" alt="">Luna</h2>
+  <p class="sub">Tend the sky as you like it.</p>
+  <div id="update" hidden><span></span><button class="btn"></button></div>
+
+  <div class="pair2">
+    <label class="big"><input type="checkbox" class="tog" id="clock"><b>Clock</b><small>Press C</small></label>
+    <label class="big"><input type="checkbox" class="tog" id="news-on"><b>News feed</b><small>Press N</small></label>
+  </div>
+
+  <div class="row"><label for="onTop">Stay on top<small>Keeps Luna above your other apps. Press T</small></label><input type="checkbox" class="tog" id="onTop"></div>
+
+  <h3>The sky</h3>
+  <div class="swatches" id="themes"></div>
+  <div class="lab">Accent color<small>The first one is the sky's own</small></div>
+  <div class="accents" id="accents"></div>
+  <div class="lab">Your own colors<small>Pick any of these to change the sky you're using</small></div>
+  <div class="own" id="own">
+    <label><input type="color" data-c="bg">Background</label><label><input type="color" data-c="bg2">Sky glow</label><label><input type="color" data-c="ink">Words and stars</label>
+    <label><input type="color" data-c="hand">Clock hands</label><label><input type="color" data-c="num">Numerals</label><label><input type="color" data-c="acc">Accents</label>
+  </div>
+  <div class="row"><label for="ownPaper">Parchment texture<small>Worn paper, in the colors you picked</small></label><input type="checkbox" class="tog" id="ownPaper"></div>
+  <small id="ownMsg" role="status"></small>
+
+  <section id="clockSet">
+    <h3>The clock</h3>
+    <div class="row"><span>Show</span><div class="seg" data-k="mode"><button data-v="analog">Face</button><button data-v="digital">Numerals</button><button data-v="both">Both</button></div></div>
+    <div id="faceSet"><div id="faces"></div>
+      <div id="roseSet"><div class="lab">Rose color<small>Just for the roses, whatever the sky</small></div><div class="accents" id="roses"></div><div class="own"><label><input type="color" id="ownRose">Any color you like</label></div></div></div>
+    <div class="lab">Numerals</div>
+    <div class="fonts" id="fonts"></div>
+    <div class="row"><label for="scale">Size</label><input type="range" id="scale" min="40" max="160" step="5"></div>
+    <div class="row"><label for="glow">Glow</label><input type="range" id="glow" min="0" max="200" step="10"></div>
+    <div class="row"><label for="h24">24-hour time</label><input type="checkbox" class="tog" id="h24"></div>
+    <div class="row"><label for="secs">Seconds</label><input type="checkbox" class="tog" id="secs"></div>
+    <div class="row"><label for="showDate">Date</label><input type="checkbox" class="tog" id="showDate"></div>
+    <div class="row"><label for="hourLights">Hour lights<small>The hour marks light up one by one on the hour</small></label><input type="checkbox" class="tog" id="hourLights"></div>
+    <div class="row"><label for="touchNote">Touch chime<small>A soft note where you touch the face</small></label><input type="checkbox" class="tog" id="touchNote"></div>
+    <div class="row" id="volRow"><label for="vol">Chime volume</label><input type="range" id="vol" min="0" max="100" step="5"></div>
+  </section>
+
+  <h3>Motion</h3>
+  <div class="row"><label for="stars">Drifting stars</label><input type="checkbox" class="tog" id="stars"></div>
+  <div class="row"><label for="falling">Falling stars<small>Now and then, one crosses the sky</small></label><input type="checkbox" class="tog" id="falling"></div>
+  <div class="row"><label for="still">Keep everything still</label><input type="checkbox" class="tog" id="still"></div>
+
+  <section id="newsSet">
+    <h3>Dispatches</h3>
+    <div class="row"><span>Place</span><div class="seg" data-k="layout"><button data-v="ticker">Ribbon</button><button data-v="side">Column</button></div></div>
+    <div class="row"><label for="newsSize">Lettering size</label><input type="range" id="newsSize" min="80" max="250" step="10"></div>
+    <div class="row"><label for="speed">Speed</label><input type="range" id="speed" min="15" max="160" step="5"></div>
+    <div class="row"><label for="refresh">Fresh news every</label><select id="refresh"><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">hour</option></select></div>
+    <div class="row"><label for="perSrc">Headlines per source</label><select id="perSrc"><option>5</option><option>10</option><option>15</option><option>25</option></select></div>
+    <div id="srcList"></div>
+    <form class="add" id="addForm">
+      <div class="lab">Add a news feed</div>
+      <input id="feedUrl" placeholder="Website or feed address" aria-label="Website or feed address" autocomplete="off" spellcheck="false">
+      <div class="pair"><input id="feedName" placeholder="Name (if you like)" aria-label="Name for the feed" autocomplete="off"><button class="btn" id="addFeed">Add</button></div>
+      <div id="addMsg" role="status"></div>
+    </form>
+    <div class="row"><span></span><button class="btn" id="refreshNow">Fetch now</button></div>
+  </section>
+
+  <h3>About</h3>
+  <div class="row"><label for="checks">Look for new versions<small>Asks GitHub twice a day</small></label><input type="checkbox" class="tog" id="checks"></div>
+  <div class="row"><small id="lookMsg" role="status"></small><button class="btn" id="look">Look now</button></div>
+  <p class="keys"><kbd>S</kbd> settings <kbd>C</kbd> clock <kbd>N</kbd> news <kbd>T</kbd> stay on top <kbd>F</kbd> or double-click: full screen</p>
+  <div class="sig">Luna <span id="version"></span><b>by Solless</b><a href="licenses.txt" id="lic">Licenses</a></div>
+  <pre id="licText" hidden></pre>
+</aside>
+</body>
+</html>

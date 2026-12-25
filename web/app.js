@@ -1,0 +1,365 @@
+import {FACES, GROUPS, middle, faceOf, drawFace, setHands} from './faces.js';
+import {ROSE} from './pictures.js';
+import {loadMaps, noise, STARLIGHT} from './globe.js';
+import {readFeed, findFeed, cleanAddress} from './feeds.js';
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const send = (path, body) => fetch('api/' + path, {method: 'POST', body});
+
+// ---------- choices
+
+const THEMES = {
+  nebula: {name: 'Violet Nebula', note: 'violet and gold', bg: '#0d0a17', bg2: '#1d1636', ink: '#dcdde9', dim: '#8f8aa8', acc: '#e8a64a', acc2: '#8a6cd6'},
+  giant: {name: 'Red Giant', note: 'embers of an old sun', bg: '#140b07', bg2: '#2a1710', ink: '#f2e2cc', dim: '#a68a72', acc: '#ff8f40', acc2: '#c0503a'},
+  starlight: {name: 'Starlight', note: 'black and silver', bg: '#07080b', bg2: '#151821', ink: '#eaedf3', dim: '#8b93a6', acc: '#c9d3ea', acc2: '#7f8fb8'},
+  chart: {name: 'Old Star Map', note: 'paper by lamplight', bg: '#1c150e', bg2: '#33271a', ink: '#ecdcbf', dim: '#a8957a', acc: '#d1a54a', acc2: '#8c5a3c'},
+  andromeda: {name: 'Andromeda', note: 'deep blue and violet', bg: '#040615', bg2: '#13183e', ink: '#e0e6ff', dim: '#8d95c4', acc: '#b996ff', acc2: '#5f7dff'},
+  rosette: {name: 'Rosette Nebula', note: 'rose on black', bg: '#0b0610', bg2: '#26112e', ink: '#ecdcee', dim: '#9a84a0', acc: '#c46bd8', acc2: '#e8a64a'},
+  lights: {name: 'Northern Lights', note: 'forest green', bg: '#06140d', bg2: '#123a26', ink: '#e2f0e4', dim: '#86a892', acc: '#7fd69a', acc2: '#c9a75a'},
+  neptune: {name: 'Neptune', note: 'navy blue', bg: '#060f24', bg2: '#132c5c', ink: '#e6eefb', dim: '#8ba0c4', acc: '#6fb2ff', acc2: '#d8b46a'},
+  pinkmoon: {name: 'Pink Moon', note: 'pink on plum', bg: '#1c0a16', bg2: '#4a1a38', ink: '#ffe6f1', dim: '#c08ba6', acc: '#ff8fc0', acc2: '#ffc38f'},
+  pulsar: {name: 'Ice Giant', note: 'teal and frost', bg: '#041416', bg2: '#0d3a3e', ink: '#def5f3', dim: '#7fa9a8', acc: '#4fdcd0', acc2: '#8fb7ff'},
+  crimson: {name: 'Crimson Star', note: 'deep red and gold', bg: '#160507', bg2: '#451019', ink: '#fae6e0', dim: '#b58482', acc: '#f0b656', acc2: '#e0495a'},
+  sunset: {name: 'Sunset on Mars', note: 'coral and dusk blue', bg: '#161327', bg2: '#4d2a3c', ink: '#ffeadb', dim: '#b697a0', acc: '#ff9270', acc2: '#7fa8e8'},
+  dawn: {name: 'Pink Dawn', note: 'light, soft pink', bg: '#f6d3de', bg2: '#fff1f2', ink: '#4b2136', dim: '#8a5a70', acc: '#b92f6d', acc2: '#7a5bb5'},
+  daylight: {name: 'Daylight Moon', note: 'light, pale blue', bg: '#c9d9ea', bg2: '#f4f8fc', ink: '#1b2a41', dim: '#556a86', acc: '#1f5fae', acc2: '#a5692a'}
+};
+THEMES.parchment = {name: 'Old Parchment', note: 'ink on worn paper', paper: true, bg: '#c9a869', bg2: '#ecd8aa', ink: '#2f1b0d', dim: '#5f452a', acc: '#83261a', acc2: '#6d4c1f'};
+const ACCENTS = {Gold: '#e8b04a', Amber: '#ff9540', Coral: '#ff7d6b', Red: '#e5484d', Pink: '#ff7ab8', Rose: '#c2407c', Purple: '#b07cff', Violet: '#7a5bd6', Blue: '#5fa8ff', Navy: '#24508f', Teal: '#3fd0c4', Green: '#62c983', Forest: '#2f7d4f', Silver: '#cdd5e4'};
+const ROSES = {Purple: ROSE, Lavender: '#b9a0e6', Crimson: '#a3122a', Scarlet: '#e02a2a', Burgundy: '#5c0f24', Pink: '#f08fb4', Magenta: '#c81e78', Peach: '#f7b08a', Orange: '#e8702a', Yellow: '#f0c63c', Cream: '#f3e6c8', White: '#f4f2f0', Blue: '#2f5fc0', Teal: '#1f8f8c', Black: '#1c161d'};
+const colors = () => { const T = S.theme === 'custom' ? S.custom : THEMES[S.theme]; return S.accent ? {...T, acc: S.accent} : T; }; // the accent is chosen apart from the sky
+// family, name, size next to the others, and what to use for words (some have only figures, or are hard to read)
+const FONTS = [
+  ['Cormorant Garamond', 'Cormorant', 1.1], ['Cinzel', 'Cinzel', .95], ['IM Fell English', 'Old press', 1.05], ['Inter', 'Plain', .92],
+  ['DSEG7 Classic', 'Digital display', .8, 'Inter'], ['Orbitron', 'Starship', .85], ['Audiowide', 'Racer', .82, 'Inter'], ['Righteous', 'Retro', .95],
+  ['Monoton', 'Neon', .82, 'Inter'], ['Limelight', 'Cinema', .92], ['DM Serif Display', 'Elegant', 1], ['Space Mono', 'Typewriter', .85], ['VT323', 'Terminal', 1.12], ['Caveat', 'Handwritten', 1.15]
+];
+const DEF = {
+  v: 2, clock: true, news: true, theme: 'nebula', mode: 'analog', face: 'constellation', font: 'Cormorant Garamond', scale: 100, glow: 100, h24: false, secs: true, showDate: true,
+  stars: true, falling: true, hourLights: true, still: false, onTop: false, touchNote: false, vol: 50, layout: 'ticker', newsSize: 100, speed: 60, refresh: 15, perSrc: 10, checks: true,
+  custom: null, accent: null, rose: ROSE,
+  sources: [
+    {name: 'BBC World', url: 'https://feeds.bbci.co.uk/news/world/rss.xml', on: true},
+    {name: 'NPR', url: 'https://feeds.npr.org/1001/rss.xml', on: true},
+    {name: 'The Guardian', url: 'https://www.theguardian.com/world/rss', on: true},
+    {name: 'Ars Technica', url: 'https://feeds.arstechnica.com/arstechnica/index', on: true},
+    {name: 'NASA', url: 'https://www.nasa.gov/news-release/feed/', on: true},
+    {name: 'Hacker News', url: 'https://hnrss.org/frontpage', on: false}
+  ]
+};
+
+const CUSTOM = ['bg', 'bg2', 'ink', 'dim', 'acc', 'acc2', 'hand', 'num'];
+function load() {
+  let s = {};
+  try { s = JSON.parse(localStorage.getItem('luna.v1')) || {}; } catch { /* start fresh */ }
+  if (!s.v) { // from before version 2
+    if (s.layout === 'off') { s.news = false; s.layout = 'ticker'; }
+    delete s.chime;
+    if (Array.isArray(s.sources)) s.sources = s.sources.filter(x => !/^https?:\/\/([\w-]+\.)*reddit\.com\//i.test(x.url)); // Reddit no longer has feeds
+  }
+  s = {...structuredClone(DEF), ...s, v: 2};
+  if (s.theme === 'custom' ? !CUSTOM.every(k => /^#[0-9a-f]{6}$/i.test(s.custom?.[k])) : !THEMES[s.theme]) s.theme = DEF.theme;
+  if (!/^#[0-9a-f]{6}$/i.test(s.accent)) s.accent = null;
+  if (!/^#[0-9a-f]{6}$/i.test(s.rose)) s.rose = DEF.rose;
+  if (!FONTS.some(f => f[0] === s.font)) s.font = DEF.font;
+  if (!Array.isArray(s.sources)) s.sources = structuredClone(DEF.sources);
+  if (!s.clock && !s.news) s.clock = true;
+  s.face = faceOf(s.face);
+  return s;
+}
+const S = load();
+const save = () => { try { localStorage.setItem('luna.v1', JSON.stringify(S)); } catch { /* full, or not allowed */ } };
+const lessMotion = matchMedia('(prefers-reduced-motion:reduce)');
+const calm = () => S.still || lessMotion.matches;
+
+// ---------- sky
+
+const cv = $('sky'), cx = cv.getContext('2d');
+let stars = [], falls = [], W = 0, H = 0, nextFall = performance.now() + 8000;
+function sizeSky() {
+  const dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight;
+  cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  stars = Array.from({length: Math.round(W * H / 2600)}, () => { const m = Math.random() ** 9; // a great many faint ones, very few bright ones
+    return {x: Math.random() * W, y: Math.random() * H, r: .28 + 1.0 * m, a: .14 + .5 * Math.random() ** 2.5 + .6 * m, c: STARLIGHT[Math.random() * 5 | 0], p: Math.random() * 6.28, s: .3 + Math.random() * 1.2, v: .02 + Math.random() * .05}; });
+  drawPaper();
+}
+function sky(t, dt) {
+  const T = colors(), moving = !calm(); cx.clearRect(0, 0, W, H);
+  if (S.stars) { const light = shade(T.bg) > .2;
+    for (const s of stars) { if (moving) { s.x += s.v * dt * .05; if (s.x > W) s.x = 0; s.p += dt * .001 * s.s; }
+      cx.globalAlpha = Math.min(1, s.a) * (.72 + .28 * Math.sin(s.p)); cx.fillStyle = light || S.theme === 'custom' ? T.ink : `rgb(${s.c})`;
+      if (s.r < .6) cx.fillRect(s.x, s.y, s.r * 2, s.r * 2); else { cx.beginPath(); cx.arc(s.x, s.y, s.r, 0, 6.283); cx.fill(); cx.globalAlpha *= .22; cx.beginPath(); cx.arc(s.x, s.y, s.r * 2.3, 0, 6.283); cx.fill(); } } }
+  if (S.falling && moving) {
+    if (t > nextFall) { falls.push({x: Math.random() * W * .8, y: Math.random() * H * .4, vx: .55 + Math.random() * .4, vy: .22 + Math.random() * .2, life: 1}); nextFall = t + 25000 + Math.random() * 50000; }
+    for (const f of falls) { f.x += f.vx * dt; f.y += f.vy * dt; f.life -= dt / 1400;
+      const g = cx.createLinearGradient(f.x, f.y, f.x - f.vx * 160, f.y - f.vy * 160); g.addColorStop(0, T.acc); g.addColorStop(1, 'transparent');
+      cx.globalAlpha = Math.max(0, f.life); cx.strokeStyle = g; cx.lineWidth = 1.6; cx.beginPath(); cx.moveTo(f.x, f.y); cx.lineTo(f.x - f.vx * 160, f.y - f.vy * 160); cx.stroke(); }
+    falls = falls.filter(f => f.life > 0);
+  }
+  cx.globalAlpha = 1;
+}
+
+// Old parchment, in the colors in use: cloudy, stained and creased, and darker towards its worn edges.
+let paperKey = '';
+function drawPaper() {
+  const T = colors(), c = $('paper'), key = T.paper ? [W, H, T.bg, T.bg2].join() : ''; c.hidden = !T.paper; if (key === paperKey || !W) return; paperKey = key; if (!T.paper) return;
+  const w = c.width = Math.ceil(W / 1.5), h = c.height = Math.ceil(H / 1.5), g = c.getContext('2d'), px = g.createImageData(w, h), f = noise(23), a = rgb(T.bg2), b = rgb(T.bg), k = 1 / 260;
+  const step = (lo, hi, v) => { v = Math.max(0, Math.min(1, (v - lo) / (hi - lo))); return v * v * (3 - 2 * v); };
+  const spots = Array.from({length: 7}, (_, i) => ({x: f(i * 7.3, 1.7, 2) * 1.7 - .35, y: f(i * 5.1, 9.2, 2) * 1.7 - .35, r: 30 + 95 * f(i * 3.7, 4.4, 1)}));
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const x = i * k, y = j * k, cloud = f(x * 2.2, y * 2.2, 5), grain = f(x * 38 + 7, y * 38, 2), fibre = f(x * 14 + 3, y * 95 + 8, 2), blot = f(x * 1.3 + 40, y * 1.3 + 17, 5);
+    let d = .10 + .95 * step(.36, .78, cloud) * .55 + .42 * step(.55, .74, blot) + .30 * (grain - .5) + .16 * (fibre - .5); // how brown it is
+    const rough = 34 * (f(x * 5 + 60, y * 5 + 60, 4) - .5), e = Math.min(i, j, w - i, h - j) + rough, reach = Math.min(w, h) * .20; d += .95 * (1 - step(0, reach, e)) ** 1.7; let dark = .55 * (1 - step(0, reach * .22, e));
+    for (const s of spots) { const q = Math.hypot(i - s.x * w, j - s.y * h) / s.r + .5 * (f(x * 4 + s.r, y * 4, 3) - .5); if (q < 1.1) d += .13 * (1 - step(.9, 1.05, q)) + .30 * step(.86, .98, q) * (1 - step(.99, 1.06, q)); } // old water marks have a dark line round them
+    for (const [at, l] of [[.335 * w + 5 * (cloud - .5), i], [.668 * w - 4 * (cloud - .5), i], [.5 * h + 5 * (cloud - .5), j]]) { const q = l - at; if (Math.abs(q) < 5) { d += .26 * Math.exp(-q * q / 1.5) * (.4 + grain); d -= .22 * Math.exp(-((q - 2) ** 2) / 2); } } // it was folded for a long time
+    const p = (j * w + i) * 4; for (let n = 0; n < 3; n++) { let v = d < 0 ? a[n] - d * 40 : d < 1 ? a[n] + (b[n] - a[n]) * d : b[n] * (1 - .42 * Math.min(1, d - 1) * [.8, 1, 1.25][n]); px.data[p + n] = v * (1 - dark * [.62, .74, .86][n]); } px.data[p + 3] = 255;
+  }
+  g.putImageData(px, 0, 0);
+}
+
+// ---------- the clock
+
+let faceSvg, faceAt = 0, lastHour = new Date().getHours();
+function buildFace() { faceAt = Date.now(); $('face').innerHTML = drawFace(S.face, {glow: S.glow / 100, rose: S.rose, ready: buildFace}); faceSvg = $('face').firstElementChild; turnHands(new Date()); }
+function turnHands(d) {
+  const s = d.getSeconds() + (calm() ? 0 : d.getMilliseconds() / 1000), m = d.getMinutes() + s / 60, h = d.getHours() % 12 + m / 60;
+  setHands(faceSvg, h, m, s, calm());
+}
+const digits = s => [...s].map(c => `<span class="d">${c}</span>`).join('');
+let shown = '';
+function tick(d) {
+  if (S.clock && S.mode !== 'digital') { if (Date.now() - faceAt > 3e5) buildFace(); /* the Moon and planets move on */ turnHands(d); }
+  const H = d.getHours(), h = S.h24 ? String(H).padStart(2, '0') : String(H % 12 || 12), mm = String(d.getMinutes()).padStart(2, '0'), ss = String(d.getSeconds()).padStart(2, '0');
+  const now = `${h}:${mm}:${S.secs ? ss : ''}`;
+  if (now !== shown) {
+    const refit = shown.length !== now.length; shown = now;
+    $('digital').innerHTML = `${digits(h)}<span class="colon">:</span>${digits(mm)}${S.secs ? `<span class="sec">${digits(ss)}</span>` : ''}${S.h24 ? '' : `<span class="ap">${H < 12 ? 'AM' : 'PM'}</span>`}`;
+    const date = S.showDate ? d.toLocaleDateString(undefined, {weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'}) : '';
+    if ($('date').textContent !== date) $('date').textContent = date;
+    const label = `${h}:${mm}${S.h24 ? '' : H < 12 ? ' AM' : ' PM'}`;
+    if ($('face').getAttribute('aria-label') !== label) $('face').setAttribute('aria-label', label);
+    if (refit) fit();
+  }
+  if (H !== lastHour) { lastHour = H; if (S.hourLights && !calm()) hourLights(); }
+}
+function fit() { // wide numerals shrink rather than run off the window
+  const r = document.documentElement.style, room = $('stage').clientWidth - 24; r.setProperty('--fit', 1);
+  const w = $('digital').getBoundingClientRect().width; if (w > room && room > 0) r.setProperty('--fit', room / w);
+}
+function light(i, long) { const m = document.querySelector(`#face .mark[data-i="${i}"]`); if (m) { m.classList.add('lit'); setTimeout(() => m.classList.remove('lit'), long); } }
+function hourLights() { for (let i = 0; i < 12; i++) setTimeout(light, i * 140, i, 2600); }
+
+let ac;
+function note(freq) {
+  try { ac ||= new AudioContext(); } catch { return; }
+  if (ac.state === 'suspended') ac.resume();
+  const t = ac.currentTime, len = 2.4, g = ac.createGain(); if (!S.vol) return;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(S.vol / 100 * .21, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + len); g.connect(ac.destination);
+  for (const [k, loud] of [[1, 1], [2.01, .45], [2.76, .25], [5.4, .1]]) { const o = ac.createOscillator(), og = ac.createGain(); o.frequency.value = freq * k; og.gain.value = loud; o.connect(og).connect(g); o.start(t); o.stop(t + len); }
+}
+const NOTES = [293.7, 329.6, 370, 392, 440, 493.9, 554.4, 587.3, 659.3, 740, 784, 880];
+$('face').addEventListener('pointerdown', e => {
+  const r = $('face').getBoundingClientRect(), dot = document.createElement('div'); dot.className = 'ripple'; dot.style.left = e.clientX - r.left + 'px'; dot.style.top = e.clientY - r.top + 'px';
+  $('face').append(dot); setTimeout(() => dot.remove(), 1500);
+  const i = Math.round((Math.atan2(e.clientY - r.top - r.height * middle(S.face), e.clientX - r.left - r.width / 2) + 1.5708) / 6.283 * 12 + 12) % 12;
+  light(i, 1800); if (S.touchNote) note(NOTES[i]);
+});
+
+// ---------- news
+
+let items = [], got = {}, round = 0;
+const ago = t => { if (!t) return ''; const m = Math.round((Date.now() - t) / 6e4); if (m < 1) return 'just now'; if (m < 60) return m + 'm ago'; const h = Math.round(m / 60); return h < 24 ? h + 'h ago' : Math.round(h / 24) + 'd ago'; };
+async function fetchAll() {
+  if (!S.news) return;
+  const mine = ++round, on = S.sources.filter(s => s.on);
+  const all = await Promise.all(on.map(async s => {
+    try { const f = await readFeed(s.url), list = f.items.slice(0, S.perSrc).map(x => ({...x, src: s.name})); got[s.url] = {n: list.length, list}; return list; }
+    catch (e) { const old = got[s.url]?.list || []; got[s.url] = {bad: e instanceof TypeError ? 'Luna’s program isn’t running. Close this window and open Luna again.' : e.message, list: old}; return old; } // keep what we had
+  }));
+  if (mine !== round) return;
+  const seen = new Set();
+  items = all.flat().filter(x => { const k = x.link || x.title; return !seen.has(k) && seen.add(k); }).sort((a, b) => b.t - a.t);
+  renderNews(); renderSources();
+}
+function renderNews() {
+  const tr = $('track'), msg = $('newsMsg'); msg.hidden = items.length > 0;
+  if (!items.length) { tr.innerHTML = ''; msg.textContent = S.sources.some(s => s.on) ? (round && Object.keys(got).length ? 'No news could be reached. Luna will keep trying.' : 'Gathering the dispatches…') : 'No news sources chosen. Open the settings to add some.'; return; }
+  const list = extra => items.map((x, i) => `<a class="item" data-i="${i}" ${x.link ? `href="${esc(x.link)}"` : ''} title="${esc(x.title)}" ${extra}><span class="s">${esc(x.src)}</span><span class="t">${esc(x.title)}</span><span class="a">${esc(ago(x.t))}</span></a>`).join('');
+  tr.innerHTML = list('');
+  if (S.layout === 'ticker' && S.news && !calm()) { // repeated until it fills the window, then moved along by one length
+    const w = tr.scrollWidth; if (!w) return;
+    tr.innerHTML += list('aria-hidden="true" tabindex="-1"').repeat(Math.max(1, Math.ceil(innerWidth / w)));
+    tr.style.setProperty('--shift', -w + 'px'); tr.style.setProperty('--dur', Math.max(5, w / S.speed) + 's');
+  }
+}
+let over = false, part = 0;
+$('scroller').addEventListener('pointerenter', () => over = true); $('scroller').addEventListener('pointerleave', () => over = false);
+function roll(dt) {
+  const sc = $('scroller'); if (!S.news || S.layout !== 'side' || over || calm() || sc.contains(document.activeElement)) return;
+  part += S.speed * dt / 4000; const n = Math.floor(part); if (!n) return; part -= n;
+  sc.scrollTop = sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 1 ? 0 : sc.scrollTop + n;
+}
+$('track').addEventListener('click', e => { const a = e.target.closest('.item'); if (!a) return; e.preventDefault(); const x = items[a.dataset.i]; if (x?.link) send('open', x.link); });
+let timer; const schedule = () => { clearInterval(timer); timer = setInterval(fetchAll, S.refresh * 6e4); };
+setInterval(() => { document.querySelectorAll('#track .item').forEach(a => { a.lastElementChild.textContent = ago(items[a.dataset.i]?.t); }); }, 6e4);
+
+// ---------- settings
+
+const TOGGLES = {clock: 'clock', news: 'news-on', h24: 'h24', secs: 'secs', showDate: 'showDate', stars: 'stars', falling: 'falling', hourLights: 'hourLights', still: 'still', onTop: 'onTop', touchNote: 'touchNote', checks: 'checks'};
+const press = (box, key, v) => box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset[key] === v));
+function buildThemes() {
+  $('themes').innerHTML = [...Object.entries(THEMES), ...(S.custom ? [['custom', {name: 'My colors', note: 'made by you', ...S.custom}]] : [])].map(([k, t]) => `<button class="sw" data-v="${k}" style="background:radial-gradient(circle at 30% 20%,${t.bg2},${t.bg});color:${t.ink}"><b>${t.name}</b><i>${t.note}</i><span class="dots">${[t.acc, t.acc2, t.ink].map(c => `<span style="background:${c}"></span>`).join('')}</span></button>`).join('');
+}
+function build() {
+  $('accents').innerHTML = `<button data-v="" title="The sky’s own" aria-label="The sky’s own accent">✦</button>` + Object.entries(ACCENTS).map(([n, c]) => `<button data-v="${c}" title="${n}" aria-label="${n}" style="background:${c}"></button>`).join('');
+  $('roses').innerHTML = Object.entries(ROSES).map(([n, c]) => `<button data-v="${c}" title="${n}" aria-label="${n} roses" style="background:${c}"></button>`).join('');
+  buildThemes();
+  drawThumbs();
+  $('fonts').innerHTML = FONTS.map(([f, name, k]) => `<button data-v="${f}"><b style="font-family:'${f}',serif;font-size:${Math.round(25 * k)}px">12:34</b>${name}</button>`).join('');
+}
+const thumb = k => drawFace(k, {id: 't-' + k, small: true, rose: S.rose, ready: () => freshThumb('roses')});
+function drawThumbs() {
+  $('faces').innerHTML = GROUPS.map((g, i) => `<div class="lab">${g}</div><div class="faces">${FACES.filter(f => f[2] === i).map(([k, name]) => `<button data-v="${k}" class="kind-${k}">${thumb(k)}${name}</button>`).join('')}</div>`).join('');
+  $('faces').querySelectorAll('svg').forEach(s => setHands(s, 10.15, 9, 37));
+}
+function freshThumb(k) { const s = $('faces').querySelector(`[data-v=${k}] svg`); if (s) { s.outerHTML = thumb(k); setHands($('faces').querySelector(`[data-v=${k}] svg`), 10.15, 9, 37); } }
+let roseAt = 0;
+function setRose(v) { // at most one new picture for each drawn frame, however fast the color changes
+  S.rose = v; save(); press($('roses'), 'v', v); $('ownRose').value = v; if (!roseAt) roseAt = requestAnimationFrame(() => { roseAt = 0; buildFace(); freshThumb('roses'); });
+}
+function renderSources() {
+  $('srcList').innerHTML = S.sources.map((s, i) => { const g = s.on && got[s.url];
+    return `<div class="src"><input type="checkbox" class="tog" data-i="${i}" ${s.on ? 'checked' : ''} aria-label="Use ${esc(s.name)}"><div><div class="n">${esc(s.name)}</div><div class="u">${esc(s.url)}</div>${g ? `<div class="st ${g.bad ? 'bad' : 'ok'}">${g.bad ? esc(g.bad) : g.n + (g.n === 1 ? ' headline' : ' headlines')}</div>` : ''}</div><button class="x" data-del="${i}" aria-label="Remove ${esc(s.name)}">✕</button></div>`; }).join('');
+}
+async function digitWidth(font) { // every figure gets the width of the widest, so the time doesn't wobble
+  try { await document.fonts.load(`100px '${font}'`, '0123456789:'); } catch { /* the fallback, then */ }
+  cx.save(); cx.font = `100px '${font}',Georgia,serif`; const w = Math.max(...[...'0123456789'].map(c => cx.measureText(c).width)); cx.restore();
+  if (S.font === font) { document.documentElement.style.setProperty('--dw', w / 100 + 'em'); fit(); }
+}
+const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+const mix = (a, b, k) => { const x = rgb(a), y = rgb(b); return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * k).toString(16).padStart(2, '0')).join(''); };
+const shade = c => { const [r, g, b] = rgb(c).map(v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; }; // how light, 0 to 1
+const contrast = (a, b) => { const x = shade(a), y = shade(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+const clash = (a, b, least) => contrast(a, b) < least;
+const bestOn = c => contrast('#100c14', c) > contrast('#ffffff', c) ? '#100c14' : '#ffffff';
+function setAccent(v) { S.accent = v; save(); apply(); }
+function ownColor(k, v) { // starts from the colors in use
+  if (k === 'acc') return setAccent(v);
+  const T = S.theme === 'custom' ? S.custom : THEMES[S.theme], c = S.custom = {ownGlow: false, ...T, hand: T.hand || T.ink, num: T.num || T.ink, [k]: v}; delete c.name; delete c.note;
+  if (k === 'bg2') c.ownGlow = true;
+  if (k === 'bg' && !c.ownGlow) c.bg2 = mix(v, '#ffffff', shade(v) > .3 ? .6 : .14); // the glow follows the background until it's picked
+  if (k === 'bg' || k === 'ink') c.dim = mix(c.ink, c.bg, .38);
+  S.theme = 'custom'; save(); buildThemes(); apply(); sky(performance.now(), 0);
+}
+function apply() {
+  const r = document.documentElement.style, T = colors(), font = FONTS.find(f => f[0] === S.font);
+  for (const k of ['bg', 'bg2', 'ink', 'dim', 'acc', 'acc2']) r.setProperty('--' + k, T[k]);
+  r.setProperty('--hand', T.hand || T.ink); r.setProperty('--numc', T.num || T.ink); r.setProperty('--on', bestOn(T.acc)); r.colorScheme = shade(T.bg) > .3 ? 'light' : 'dark';
+  const seen = (c, or) => clash(c, '#0a0d18', 4) ? or : c, on = $('app').style; // on the faces with a night sky of their own, which is always dark
+  on.setProperty('--sink', seen(T.ink, '#eef1f8')); on.setProperty('--shand', seen(T.hand || T.ink, '#eef1f8')); on.setProperty('--snum', seen(T.num || T.ink, '#eef1f8')); on.setProperty('--sacc', seen(T.acc, '#f0b45a'));
+  for (const [k, c] of [['hand', T.hand], ['num', T.num]]) { // faces with a dial of their own have hands to match, until you pick others
+    const own = S.theme === 'custom' && c && c !== T.ink; for (const [n, back] of [['d', '#0a0d18'], ['l', '#8f8d86']]) if (own && !clash(c, back, 2.5)) on.setProperty(`--${n}${k}`, c); else on.removeProperty(`--${n}${k}`); }
+  drawPaper(); $('ownPaper').checked = !!T.paper;
+  const d = $('drawer').style, ink = clash(T.ink, T.bg, 4) ? bestOn(T.bg) : T.ink; // the settings stay readable, whatever was picked
+  d.setProperty('--ink', ink); d.setProperty('--dim', clash(T.dim, T.bg, 3) ? mix(ink, T.bg, .3) : T.dim); const acc = clash(T.acc, T.bg, 2.2) ? ink : T.acc; d.setProperty('--acc', acc); d.setProperty('--on', bestOn(acc));
+  document.querySelectorAll('#own input').forEach(i => { i.value = T[i.dataset.c] || T.ink; });
+  $('ownMsg').textContent = [T.ink, T.hand || T.ink, T.num || T.ink].some(c => clash(c, T.bg, 2.5)) ? 'Some of these are close to the background, so they may be hard to see.' : '';
+  r.setProperty('--scale', S.scale / 100); r.setProperty('--glow', S.glow / 100 * (shade(T.bg) > .2 ? .3 : 1)); r.setProperty('--news', S.newsSize / 100);
+  r.setProperty('--num', `'${S.font}'`); r.setProperty('--text', `'${font[3] || S.font}'`); r.setProperty('--roman', `'${['DSEG7 Classic', 'VT323', 'Space Mono', 'Audiowide', 'Orbitron'].includes(S.font) ? 'Cinzel' : S.font}'`);
+  $('digital').style.zoom = font[2];
+  $('app').className = `mode-${S.mode} lay-${S.layout} ${S.clock ? '' : 'no-clock'} ${S.news ? '' : 'no-news'} ${S.secs ? '' : 'no-secs'}`;
+  $('face').className = 'kind-' + S.face; document.body.classList.toggle('calm', calm());
+  $('gear').style.cssText = S.news && S.clock && S.layout === 'side' ? 'right:auto;left:14px' : '';
+  $('clockSet').hidden = !S.clock; $('newsSet').hidden = !S.news; $('volRow').hidden = !S.touchNote; $('faceSet').hidden = S.mode === 'digital'; $('roseSet').hidden = S.face !== 'roses'; $('ownRose').value = S.rose; press($('roses'), 'v', S.rose);
+  for (const [k, id] of Object.entries(TOGGLES)) $(id).checked = !!S[k];
+  for (const id of ['scale', 'glow', 'vol', 'speed', 'newsSize', 'refresh', 'perSrc']) $(id).value = S[id];
+  document.querySelectorAll('.seg').forEach(g => press(g, 'v', S[g.dataset.k]));
+  press($('themes'), 'v', S.theme); press($('accents'), 'v', S.accent || ''); press($('faces'), 'v', S.face); press($('fonts'), 'v', S.font);
+  shown = ''; tick(new Date()); fit();
+}
+function set(k, v) {
+  if (S[k] === v) return;
+  S[k] = v;
+  if (k === 'clock' && !v) S.news = true; // one of them always stays
+  if (k === 'news' && !v) S.clock = true;
+  save(); apply();
+  if (k === 'face' || k === 'glow') buildFace();
+  if (k === 'font') digitWidth(v);
+  if (['clock', 'news', 'layout', 'speed', 'newsSize', 'still'].includes(k)) renderNews();
+  if (k === 'refresh') schedule();
+  if (k === 'perSrc' || (S.news && (k === 'news' || k === 'clock') && !items.length)) fetchAll();
+  if (k === 'onTop') send('top', v ? 'on' : 'off').catch(() => {});
+  if (k === 'checks') send('checks', v ? 'on' : 'off').catch(() => {});
+}
+for (const [k, id] of Object.entries(TOGGLES)) $(id).addEventListener('change', e => set(k, e.target.checked));
+for (const id of ['scale', 'glow', 'vol', 'speed', 'newsSize']) $(id).addEventListener('input', e => set(id, +e.target.value));
+for (const id of ['refresh', 'perSrc']) $(id).addEventListener('change', e => set(id, +e.target.value));
+const picks = (box, k) => box.addEventListener('click', e => { const b = e.target.closest('button'); if (b) set(k, b.dataset.v); });
+picks($('themes'), 'theme'); $('own').addEventListener('input', e => ownColor(e.target.dataset.c, e.target.value)); $('accents').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setAccent(b.dataset.v || null); }); $('ownPaper').addEventListener('change', e => ownColor('paper', e.target.checked)); picks($('faces'), 'face'); $('roses').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setRose(b.dataset.v); }); $('ownRose').addEventListener('input', e => setRose(e.target.value)); picks($('fonts'), 'font'); document.querySelectorAll('.seg').forEach(g => picks(g, g.dataset.k));
+
+$('srcList').addEventListener('change', e => { const i = e.target.dataset.i; if (i == null) return; S.sources[i].on = e.target.checked; save(); fetchAll(); });
+$('srcList').addEventListener('click', e => { const i = e.target.dataset.del; if (i == null) return; S.sources.splice(i, 1); save(); renderSources(); fetchAll(); });
+$('addForm').addEventListener('submit', async e => {
+  e.preventDefault(); const say = (t, c = '') => { $('addMsg').textContent = t; $('addMsg').className = c; }, url = cleanAddress($('feedUrl').value);
+  if (!url) { say('That doesn’t look like a web address.', 'bad'); $('feedUrl').focus(); return; }
+  if (/^https?:\/\/([\w-]+\.)*reddit\.com\//i.test(url)) { say('Reddit doesn’t offer news feeds any more, so Luna can’t show it.', 'bad'); return; }
+  say('Looking for the feed…'); $('addFeed').disabled = true;
+  try {
+    const f = await findFeed(url), name = $('feedName').value.trim() || f.name || new URL(url).hostname.replace(/^www\./, '');
+    const old = S.sources.find(s => s.url === f.url); if (old) { old.on = true; old.name = $('feedName').value.trim() || old.name; } else S.sources.push({name, url: f.url, on: true});
+    save(); $('feedUrl').value = $('feedName').value = ''; say(old ? `${old.name} was already here.` : `Added ${name}.`, 'ok'); renderSources(); fetchAll();
+  } catch (err) { say(err.message, 'bad'); }
+  $('addFeed').disabled = false;
+});
+$('refreshNow').addEventListener('click', fetchAll);
+$('lic').addEventListener('click', async e => { e.preventDefault(); const t = $('licText'); if (t.hidden && !t.textContent) t.textContent = await (await fetch('licenses.txt')).text(); t.hidden = !t.hidden; if (!t.hidden) t.scrollIntoView({block: 'nearest'}); });
+
+const openDrawer = v => { $('drawer').classList.toggle('open', v); $('drawer').inert = !v; (v ? $('close') : $('gear')).focus({preventScroll: true}); if (!v) document.activeElement.blur(); };
+const fullScreen = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
+$('gear').addEventListener('click', () => openDrawer(true)); $('close').addEventListener('click', () => openDrawer(false));
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.altKey || e.metaKey || /^(INPUT|SELECT)$/.test(e.target.tagName) && !/^(checkbox|range)$/.test(e.target.type)) return;
+  const k = e.key.toLowerCase();
+  if (k === 'escape') openDrawer(false); else if (k === 's') openDrawer(!$('drawer').classList.contains('open'));
+  else if (k === 'f') fullScreen(); else if (k === 'c') set('clock', !S.clock); else if (k === 'n') set('news', !S.news); else if (k === 't') set('onTop', !S.onTop);
+});
+$('app').addEventListener('dblclick', e => { if (!e.target.closest('.item')) fullScreen(); });
+let sizing; addEventListener('resize', () => { sizeSky(); sky(performance.now(), 0); fit(); clearTimeout(sizing); sizing = setTimeout(renderNews, 200); });
+lessMotion.addEventListener('change', () => { apply(); renderNews(); });
+
+// ---------- Luna's program: it stays as long as this window does, and tells it about new versions
+
+let version = '';
+function showUpdate(u) {
+  const box = $('update'), [text, btn] = box.children; box.hidden = !u; $('gear').classList.toggle('new', !!u); if (!u) return;
+  text.textContent = u.error || (u.stage === 'getting' ? `Getting Luna ${u.version}… ${u.percent}%` : `Luna ${u.version} is out.`);
+  btn.textContent = !u.easy ? 'See it' : u.error ? 'Try again' : 'Update'; btn.disabled = u.stage === 'getting';
+  btn.onclick = () => u.easy ? send('update') : send('open', u.page);
+}
+const line = new EventSource('api/stay');
+line.onopen = () => { send('checks', S.checks ? 'on' : 'off').catch(() => {}); send('top', S.onTop ? 'on' : 'off').catch(() => {}); };
+line.onmessage = e => {
+  const m = JSON.parse(e.data); if (version && m.version !== version) return location.reload(); // a new version took over
+  version = $('version').textContent = m.version; showUpdate(m.update); if (m.kind === 'bye') window.close();
+};
+$('look').addEventListener('click', async () => {
+  $('look').disabled = true; $('lookMsg').textContent = 'Looking…';
+  try { const r = await send('look'); $('lookMsg').textContent = r.ok ? ($('update').hidden ? 'You have the newest version.' : 'There’s a new version. See the top of this list.') : await r.text(); } catch { $('lookMsg').textContent = 'Luna’s program isn’t running.'; }
+  $('look').disabled = false;
+});
+
+// ---------- go
+
+build(); sizeSky(); buildFace(); apply(); renderSources(); digitWidth(S.font);
+let skyAt = 0, tickAt = 0, rollAt = 0;
+requestAnimationFrame(function frame(t) { // a clock is open all day, so nothing is drawn more often than can be seen
+  requestAnimationFrame(frame);
+  const slow = calm(), d = new Date();
+  if (t - skyAt > (slow ? 1000 : falls.length ? 15 : 60)) { sky(t, Math.min(200, t - skyAt)); skyAt = t; }
+  if (t - tickAt > (slow || (!S.secs && S.face !== 'clockwork') || !S.clock || S.mode === 'digital' ? 200 : 45)) { tick(d); tickAt = t; }
+  roll(Math.min(100, t - rollAt)); rollAt = t;
+});
+document.fonts.ready.then(renderNews);
+loadMaps().then(() => { buildFace(); drawThumbs(); press($('faces'), 'v', S.face); }, () => { /* no pictures, then */ });
+fetchAll(); schedule();
