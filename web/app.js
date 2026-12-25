@@ -4,6 +4,7 @@ import {ROSE} from './pictures.js';
 import {loadMaps, noise, STARLIGHT} from './globe.js';
 import {liveSky, REACH} from './live.js';
 import {moonAngle, moonName, sunHeight, moonHeight, nextCrossing} from './astro.js';
+import {skyMark} from './mark.js';
 import {ZONES, OLD} from './zones.js';
 import {fold} from './fold.js';
 import {readFeed, findFeed, cleanAddress} from './feeds.js';
@@ -170,7 +171,12 @@ function moveOrb(t) {
 }
 
 let faceSvg, faceAt = 0, lastHour = new Date().getHours();
-function buildFace() { faceAt = Date.now(); const was = upNow.what; upNow = isLive() ? liveNow() : ''; if (was && upNow && was !== upNow.what && !calm()) orb.animate([{opacity: 0}, {opacity: 1}], 4000); $('face').innerHTML = drawFace(S.face, {glow: S.glow / 100, rose: S.rose, ready: buildFace, orb: upNow, metal: S.metal}); orb.style.setProperty('--reach', REACH * orbR() / 200); if (upNow && drawOrb) $('face').prepend(orb); faceSvg = $('face').querySelector('svg'); turnHands(new Date()); }
+let markKey = '';
+function setMark() { // between the headlines
+  const angle = Math.round(moonAngle(Date.now()) / 3) * 3, key = upNow ? [upNow.what, upNow.shade, upNow.glow, upNow.south, upNow.what === 'moon' && angle].join() : ''; if (key === markKey) return;
+  const m = upNow && skyMark(upNow, angle); $('news').style.setProperty('--mark', `url("${m || 'mark.png'}")`); markKey = m ? key : '';
+}
+function buildFace() { faceAt = Date.now(); const was = upNow.what; upNow = isLive() ? liveNow() : ''; setMark(); if (was && upNow && was !== upNow.what && !calm()) orb.animate([{opacity: 0}, {opacity: 1}], 4000); $('face').innerHTML = drawFace(S.face, {glow: S.glow / 100, rose: S.rose, ready: buildFace, orb: upNow, metal: S.metal}); orb.style.setProperty('--reach', REACH * orbR() / 200); if (upNow && drawOrb) $('face').prepend(orb); faceSvg = $('face').querySelector('svg'); turnHands(new Date()); }
 function turnHands(d) {
   const s = d.getSeconds() + (calm() ? 0 : d.getMilliseconds() / 1000), m = d.getMinutes() + s / 60, h = d.getHours() % 12 + m / 60;
   setHands(faceSvg, h, m, s, calm());

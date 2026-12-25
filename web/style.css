@@ -90,7 +90,7 @@ body.calm *,body.calm *::before{animation:none!important;transition:none!importa
 .lay-ticker #news:hover #track,.lay-ticker #news:focus-within #track{animation-play-state:paused}
 @keyframes tick{to{transform:translateX(var(--shift,-50%))}}
 .lay-ticker .item{flex:none;display:inline-flex;align-items:baseline;padding:0 1.4em}
-.lay-ticker .item::after{content:"\2726";color:var(--acc2);margin-left:1.4em}
+.lay-ticker .item::after{content:"";flex:none;align-self:center;width:1.75em;height:1.75em;margin-left:1.4em;background:var(--mark,url(mark.png)) center / contain no-repeat}
 .calm .lay-ticker #scroller{width:100%;overflow-x:auto;scrollbar-width:thin}
 .lay-side #news{grid-column:2;grid-row:1 / -1;width:clamp(240px,30vw,420px);border-left:1px solid color-mix(in srgb,var(--acc) 30%,transparent);background:color-mix(in srgb,var(--bg) 75%,transparent);display:flex;flex-direction:column}
 .lay-side #newsHead{display:block}

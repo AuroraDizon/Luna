@@ -147,11 +147,12 @@ It also builds on Linux, for trying things out in an ordinary browser:
 | `web/faces.js`, `pictures.js`, `chart.js` | The clock faces |
 | `web/globe.js`, `astro.js` | Drawing the planets and the Moon, and working out where they are |
 | `web/metal.js` | The Damascus pattern on the clock hands |
+| `web/mark.js` | The sun, moon or eclipse between the headlines |
 | `web/live.js`, `zones.js` | The real-time sun and moon, and where the world's time zones are |
 | `towns.go`, `towns.gz` | Finding your town by name (`tools/towns.mjs` makes the list) |
 
 The version is `appVersion` in `main.go`. After changing it or the icon, run
-`python3 tools/winres.py luna.ico 2.2.0`, and put the version behind `icon.png?` in `web/index.html`. After adding a library, font or picture, run
+`python3 tools/winres.py luna.ico 2.3.0`, and put the version behind `icon.png?` in `web/index.html`. After adding a library, font or picture, run
 `sh tools/licenses.sh`.
 
 ## Making your own version
@@ -162,9 +163,9 @@ updates from your own releases:
 1. `go run ./tools/signrelease -newkey update.key` makes a key and prints its public half. Keep
    `update.key` private and backed up.
 2. Put your repository and the public half at the top of `update.go`.
-3. For each release, run `go run ./tools/signrelease -key update.key -version 2.2.0 -out release Luna.exe`
+3. For each release, run `go run ./tools/signrelease -key update.key -version 2.3.0 -out release Luna.exe`
    and add `Luna.exe`, `Luna-update.json` and `Luna-update.json.sig` to a release tagged
-   `v2.2.0`. Releases marked "pre-release" aren't seen.
+   `v2.3.0`. Releases marked "pre-release" aren't seen.
 
 Pull requests are welcome too. Small, focused changes are the easiest to look at.
 
