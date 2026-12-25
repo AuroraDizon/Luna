@@ -9,7 +9,7 @@ import {ZONES, OLD} from './zones.js';
 import {fold} from './fold.js';
 import {readFeed, findFeed, cleanAddress} from './feeds.js';
 
-const $ = id => document.getElementById(id);
+const drawer = document.getElementById('drawer'), $ = id => document.getElementById(id) || drawer.querySelector('#' + id); // the settings can be in another window
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const send = (path, body) => fetch('api/' + path, {method: 'POST', body});
 
@@ -308,7 +308,7 @@ $('findMe').addEventListener('click', () => {
   const sorry = 'You can type your town instead.'; if (!navigator.geolocation) return sayTown('This browser can’t tell where you are. ' + sorry);
   sayTown('Looking… Your browser may ask if that’s all right.'); $('findMe').disabled = true;
   const done = () => { $('findMe').disabled = false; };
-  navigator.geolocation.getCurrentPosition(async p => {
+  drawer.ownerDocument.defaultView.navigator.geolocation.getCurrentPosition(async p => {
     done(); const lat = +p.coords.latitude.toFixed(2), lon = +p.coords.longitude.toFixed(2);
     try { const [t] = await (await fetch(`api/towns?lat=${lat}&lon=${lon}`)).json(); pickTown({...t, place: [lat, lon]}); } catch { sayTown('Luna’s program isn’t running. Close this window and open Luna again.'); }
   }, e => { done(); sayTown((e.code === 1 ? 'Finding you isn’t allowed. That can be changed in Windows’ settings, under Privacy, Location. ' : 'Windows couldn’t tell where you are. ') + sorry); }, {timeout: 20000, maximumAge: 6e5});
@@ -359,9 +359,9 @@ function apply() {
   for (const [k, c] of [['hand', T.hand], ['num', T.num]]) { // faces with a dial of their own have hands to match, until you pick others
     const picked = S.theme === 'custom' && T[k + 'Own'], own = picked || S.theme === 'custom' && c && c !== T.ink; for (const [n, back] of [['d', '#0a0d18'], ['l', '#8f8d86']]) if (own && (picked || !clash(c, back, 2.5))) on.setProperty(`--${n}${k}`, c); else on.removeProperty(`--${n}${k}`); }
   drawPaper(); $('ownPaper').checked = !!T.paper;
-  const d = $('drawer').style, ink = clash(T.ink, T.bg, 4) ? bestOn(T.bg) : T.ink; // the settings stay readable, whatever was picked
+  const d = drawer.style, ink = clash(T.ink, T.bg, 4) ? bestOn(T.bg) : T.ink; // the settings stay readable, whatever was picked
   d.setProperty('--ink', ink); d.setProperty('--dim', clash(T.dim, T.bg, 3) ? mix(ink, T.bg, .3) : T.dim); const acc = clash(T.acc, T.bg, 2.2) ? ink : T.acc; d.setProperty('--acc', acc); d.setProperty('--on', bestOn(acc));
-  document.querySelectorAll('#own input').forEach(i => { i.value = T[i.dataset.c] || T.ink; });
+  drawer.querySelectorAll('#own input').forEach(i => { i.value = T[i.dataset.c] || T.ink; });
   $('ownMsg').textContent = [T.ink, T.hand || T.ink, T.num || T.ink].some(c => clash(c, T.bg, 2.5)) ? 'Some of these are close to the background, so they may be hard to see.' : '';
   r.setProperty('--scale', S.scale / 100); r.setProperty('--glow', S.glow / 100 * (shade(T.bg) > .2 ? .3 : 1)); r.setProperty('--news', S.newsSize / 100);
   r.setProperty('--num', `'${S.font}'`); r.setProperty('--text', `'${font[3] || S.font}'`); r.setProperty('--roman', `'${['DSEG7 Classic', 'VT323', 'Space Mono', 'Audiowide', 'Orbitron'].includes(S.font) ? 'Cinzel' : S.font}'`);
@@ -372,9 +372,9 @@ function apply() {
   $('clockSet').hidden = !S.clock; $('newsSet').hidden = !S.news; $('volRow').hidden = !S.touchNote; $('faceSet').hidden = S.mode === 'digital'; $('roseSet').hidden = S.face !== 'roses'; $('ownRose').value = S.rose; press($('roses'), 'v', S.rose);
   for (const [k, id] of Object.entries(TOGGLES)) $(id).checked = !!S[k];
   for (const id of ['scale', 'glow', 'vol', 'speed', 'newsSize', 'refresh', 'perSrc']) $(id).value = S[id];
-  document.querySelectorAll('.seg').forEach(g => press(g, 'v', S[g.dataset.k]));
+  drawer.querySelectorAll('.seg').forEach(g => press(g, 'v', S[g.dataset.k]));
   press($('themes'), 'v', S.theme); press($('accents'), 'v', S.accent || ''); press($('faces'), 'v', S.face); press($('fonts'), 'v', S.font);
-  shown = ''; tick(new Date()); fit();
+  shown = ''; tick(new Date()); fit(); dress();
 }
 function set(k, v) {
   const hidden = k === 'theme' && darkSky(); // a sky that's picked is meant to be seen, also when it was picked before
@@ -395,7 +395,7 @@ for (const [k, id] of Object.entries(TOGGLES)) $(id).addEventListener('change', 
 for (const id of ['scale', 'glow', 'vol', 'speed', 'newsSize']) $(id).addEventListener('input', e => set(id, +e.target.value));
 for (const id of ['refresh', 'perSrc']) $(id).addEventListener('change', e => set(id, +e.target.value));
 const picks = (box, k) => box.addEventListener('click', e => { const b = e.target.closest('button'); if (b) set(k, b.dataset.v); });
-picks($('themes'), 'theme'); $('own').addEventListener('input', e => ownColor(e.target.dataset.c, e.target.value)); $('accents').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setAccent(b.dataset.v || null); }); $('ownPaper').addEventListener('change', e => ownColor('paper', e.target.checked)); picks($('faces'), 'face'); $('roses').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setRose(b.dataset.v); }); $('ownRose').addEventListener('input', e => setRose(e.target.value)); picks($('fonts'), 'font'); document.querySelectorAll('.seg').forEach(g => picks(g, g.dataset.k));
+picks($('themes'), 'theme'); $('own').addEventListener('input', e => ownColor(e.target.dataset.c, e.target.value)); $('accents').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setAccent(b.dataset.v || null); }); $('ownPaper').addEventListener('change', e => ownColor('paper', e.target.checked)); picks($('faces'), 'face'); $('roses').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setRose(b.dataset.v); }); $('ownRose').addEventListener('input', e => setRose(e.target.value)); picks($('fonts'), 'font'); drawer.querySelectorAll('.seg').forEach(g => picks(g, g.dataset.k));
 
 for (const [box, own, k] of [['suns', 'ownSun', 'sunShade'], ['moons', 'ownMoon', 'moonShade']]) { $(box).addEventListener('click', e => { const b = e.target.closest('button'); if (b) setShade(k, b.dataset.v); }); $(own).addEventListener('input', e => setShade(k, e.target.value)); }
 
@@ -416,15 +416,37 @@ $('addForm').addEventListener('submit', async e => {
 $('refreshNow').addEventListener('click', fetchAll);
 $('lic').addEventListener('click', async e => { e.preventDefault(); const t = $('licText'); if (t.hidden && !t.textContent) t.textContent = await (await fetch('licenses.txt')).text(); t.hidden = !t.hidden; if (!t.hidden) t.scrollIntoView({block: 'nearest'}); });
 
-const openDrawer = v => { $('drawer').classList.toggle('open', v); $('drawer').inert = !v; (v ? $('close') : $('gear')).focus({preventScroll: true}); if (!v) document.activeElement.blur(); };
+const slide = v => { drawer.classList.toggle('open', v); drawer.inert = !v; (v ? $('close') : $('gear')).focus({preventScroll: true}); if (!v) document.activeElement.blur(); };
+
+// The settings open in a window of their own, since the clock's can be tiny. The panel itself moves there, with
+// everything it can do, so a change shows on the clock at once. If the browser won't open one, it slides in here.
+let pop = null, popWait;
+const away = () => drawer.ownerDocument !== document;
+function dress() { if (away()) { const to = drawer.ownerDocument; to.documentElement.style.cssText = document.documentElement.style.cssText; to.body.classList.toggle('calm', calm()); } }
+function comeHome() { if (away()) { document.body.append(drawer); slide(false); } }
+window.settingsHere = win => {
+  clearTimeout(popWait); pop = win; slide(false);
+  win.document.body.append(drawer); drawer.inert = false; drawer.classList.add('open'); dress();
+  win.addEventListener('pagehide', comeHome); win.addEventListener('keydown', keys); win.focus();
+};
+function openDrawer(v) {
+  const open = pop && !pop.closed;
+  if (!v) { if (open) pop.close(); comeHome(); slide(false); return; }
+  if (open && away()) { pop.focus(); return; }
+  try { pop = window.open('settings.html', 'luna-settings', 'popup,width=480,height=760'); } catch { pop = null; }
+  if (!pop) return slide(true);
+  clearTimeout(popWait); popWait = setTimeout(() => { if (!away()) { pop?.close(); slide(true); } }, 6000);
+}
+addEventListener('pagehide', () => { if (pop && !pop.closed) pop.close(); });
 const fullScreen = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
 $('gear').addEventListener('click', () => openDrawer(true)); $('close').addEventListener('click', () => openDrawer(false));
-addEventListener('keydown', e => {
+addEventListener('keydown', keys);
+function keys(e) {
   if (e.ctrlKey || e.altKey || e.metaKey || /^(INPUT|SELECT)$/.test(e.target.tagName) && !/^(checkbox|range)$/.test(e.target.type)) return;
   const k = e.key.toLowerCase();
-  if (k === 'escape') openDrawer(false); else if (k === 's') openDrawer(!$('drawer').classList.contains('open'));
+  if (k === 'escape') openDrawer(false); else if (k === 's') openDrawer(!away() && !drawer.classList.contains('open'));
   else if (k === 'f') fullScreen(); else if (k === 'c') set('clock', !S.clock); else if (k === 'n') set('news', !S.news); else if (k === 't') set('onTop', !S.onTop);
-});
+}
 $('app').addEventListener('dblclick', e => { if (!e.target.closest('.item')) fullScreen(); });
 let sizing; addEventListener('resize', () => { sizeSky(); sky(performance.now(), 0); fit(); clearTimeout(sizing); sizing = setTimeout(renderNews, 200); });
 lessMotion.addEventListener('change', () => { apply(); renderNews(); });

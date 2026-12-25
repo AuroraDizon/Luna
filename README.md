@@ -143,17 +143,18 @@ It also builds on Linux, for trying things out in an ordinary browser:
 | `main.go`, `web.go` | Starting up, the little web server only this PC can reach, and fetching feeds |
 | `update.go` | One-click updates |
 | `win_windows.go`, `win_other.go` | Everything asked of Windows, and stand-ins for other systems |
-| `place_windows.go` | Opens the window small, or as you left it |
+| `place_windows.go` | Opens the clock small and the settings larger, or as you left them |
 | `web/app.js` | The window: settings, skies and news |
 | `web/faces.js`, `pictures.js`, `chart.js` | The clock faces |
 | `web/globe.js`, `astro.js` | Drawing the planets and the Moon, and working out where they are |
 | `web/metal.js` | The Damascus pattern on the clock hands |
 | `web/mark.js` | The sun, moon or eclipse between the headlines |
+| `web/settings.html`, `settings.js` | The settings’ own window |
 | `web/live.js`, `zones.js` | The real-time sun and moon, and where the world's time zones are |
 | `towns.go`, `towns.gz` | Finding your town by name (`tools/towns.mjs` makes the list) |
 
 The version is `appVersion` in `main.go`. After changing it or the icon, run
-`python3 tools/winres.py luna.ico 2.3.1`, and put the version behind `icon.png?` in `web/index.html`. After adding a library, font or picture, run
+`python3 tools/winres.py luna.ico 2.4.0`, and put the version behind `icon.png?` in `web/index.html`. After adding a library, font or picture, run
 `sh tools/licenses.sh`.
 
 ## Making your own version
@@ -164,9 +165,9 @@ updates from your own releases:
 1. `go run ./tools/signrelease -newkey update.key` makes a key and prints its public half. Keep
    `update.key` private and backed up.
 2. Put your repository and the public half at the top of `update.go`.
-3. For each release, run `go run ./tools/signrelease -key update.key -version 2.3.1 -out release Luna.exe`
+3. For each release, run `go run ./tools/signrelease -key update.key -version 2.4.0 -out release Luna.exe`
    and add `Luna.exe`, `Luna-update.json` and `Luna-update.json.sig` to a release tagged
-   `v2.3.1`. Releases marked "pre-release" aren't seen.
+   `v2.4.0`. Releases marked "pre-release" aren't seen.
 
 Pull requests are welcome too. Small, focused changes are the easiest to look at.
 

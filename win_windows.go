@@ -4,11 +4,11 @@ package main
 
 import (
 	"errors"
-	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"sync"
 	"syscall"
 	"time"
@@ -48,7 +48,7 @@ func openInBrowser(address string) error {
 	return windows.ShellExecute(0, verb, t, nil, nil, windows.SW_SHOWNORMAL)
 }
 
-func placeFile(profile string) string { return filepath.Join(filepath.Dir(profile), "place.json") }
+func placeFile(profile, name string) string { return filepath.Join(filepath.Dir(profile), name) }
 
 // openWindow opens Edge (or Chrome) without its toolbars, with a profile of its own. The profile
 // keeps Luna's settings.
@@ -56,8 +56,7 @@ func openWindow(address, profile string) error {
 	args := []string{"--app=" + address, "--user-data-dir=" + profile, "--no-first-run", "--no-default-browser-check",
 		"--disable-sync", "--disable-extensions", "--disable-default-apps", "--no-pings", "--disable-breakpad", "--disable-background-mode",
 		"--disable-features=SpareRendererForSitePerProcess,MediaRouter,Translate,OptimizationHints,AutofillServerCommunication,msEdgeShopping,msUndersideButton,EdgeCollections,msEdgeSidebarV2"}
-	wide, high := sizeAt100(placeFile(profile))
-	args = append(args, fmt.Sprintf("--window-size=%d,%d", wide, high)) // tendWindows does the rest
+	// no --window-size: the browser would give it to every window, the settings too. tendWindows sees to that
 	for _, base := range []string{os.Getenv("ProgramFiles(x86)"), os.Getenv("ProgramFiles"), os.Getenv("LOCALAPPDATA")} {
 		for _, rel := range []string{`Microsoft\Edge\Application\msedge.exe`, `Google\Chrome\Application\chrome.exe`} {
 			p := filepath.Join(base, rel)
@@ -90,8 +89,8 @@ var (
 	enumCB    = syscall.NewCallback(func(h, _ uintptr) uintptr { enumVisit(h); return 1 })
 )
 
-// eachWindow visits Luna's own windows.
-func eachWindow(fn func(hwnd uintptr)) {
+// eachWindow visits Luna's own windows: the clock, and the settings when they're open.
+func eachWindow(fn func(hwnd uintptr, settings bool)) {
 	enumMu.Lock()
 	defer enumMu.Unlock()
 	enumVisit = func(h uintptr) {
@@ -104,15 +103,18 @@ func eachWindow(fn func(hwnd uintptr)) {
 			return
 		}
 		n, _, _ := pGetWindowText.Call(h, uintptr(unsafe.Pointer(&b[0])), 512)
-		if windows.UTF16ToString(b[:n]) == "Luna" {
-			fn(h)
+		if t := windows.UTF16ToString(b[:n]); t == "Luna" || strings.Contains(t, "Settings · Luna") { // as in web/settings.html
+			fn(h, t != "Luna")
 		}
 	}
 	pEnumWindows.Call(enumCB, 0)
 }
 
 func bringForward() (found bool) {
-	eachWindow(func(h uintptr) {
+	eachWindow(func(h uintptr, settings bool) {
+		if settings {
+			return
+		}
 		found = true
 		if r, _, _ := pIsIconic.Call(h); r != 0 {
 			pShowWindow.Call(h, 9)
@@ -155,12 +157,17 @@ func tendWindows(wantsTop func() *bool, profile string) {
 	if pThreadDpiAware.Find() == nil {
 		pThreadDpiAware.Call(^uintptr(3)) // see the screens' own dots, each screen by itself
 	}
-	places := placer{file: placeFile(profile), known: map[uintptr]bool{}}
+	clock := placer{file: placeFile(profile, "place.json"), first: place{W: 420, H: 480, Dpi: 96}, known: map[uintptr]time.Time{}}
+	settings := placer{file: placeFile(profile, "settings-place.json"), first: place{W: 500, H: 780, Dpi: 96}, known: map[uintptr]time.Time{}}
 	done := map[uintptr]bool{}
 	for i := 1; ; i++ {
 		top := wantsTop()
-		eachWindow(func(h uintptr) {
-			places.tend(h)
+		eachWindow(func(h uintptr, isSettings bool) {
+			if isSettings {
+				settings.tend(h)
+			} else {
+				clock.tend(h)
+			}
 			if i%4 == 1 {
 				giveIcon(h, !done[h])
 				if !done[h] && tag(h, exe) {

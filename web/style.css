@@ -176,3 +176,7 @@ kbd{font:500 11px var(--ui);border:1px solid color-mix(in srgb,var(--ink) 25%,tr
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 #skyMsg{display:block;color:var(--dim);margin:0 0 8px}#skyMsg:empty{display:none}
 #metalSet{flex-wrap:wrap;margin:6px 0 12px}
+/* the settings in a window of their own */
+.alone body{background:var(--bg)}
+.alone #drawer{inset:0;width:auto;border:0;box-shadow:none;transition:none}
+.alone #close{display:none}

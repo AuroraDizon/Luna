@@ -1,15 +1,15 @@
 package main
 
-// The size and place of Luna's window. The browser remembers these too, but not always, and its
-// first guess is a large one. So Luna opens small, and keeps note of what you change.
+// The size and place of Luna's windows. The browser remembers these too, but not always, and its
+// first guess is a large one. So the clock opens small, the
+// settings at a size that's easy to read, and Luna keeps note of what you change.
 
 import (
 	"encoding/json"
 	"os"
+	"time"
 	"unsafe"
 )
-
-const smallW, smallH = 420, 480 // on a screen at 100%
 
 var (
 	pGetWindowRect  = user32.NewProc("GetWindowRect")
@@ -29,14 +29,6 @@ func readPlace(file string) (p place, ok bool) {
 	b, _ := os.ReadFile(file)
 	ok = json.Unmarshal(b, &p) == nil && p.W >= 150 && p.H >= 150 && p.W < 20000 && p.H < 20000 && p.Dpi >= 48 && p.Dpi <= 960
 	return p, ok
-}
-
-// sizeAt100 is the size to open the window with, which the browser takes as if the screen were at 100%.
-func sizeAt100(file string) (w, h int32) {
-	if p, ok := readPlace(file); ok {
-		return p.W * 96 / p.Dpi, p.H * 96 / p.Dpi
-	}
-	return smallW, smallH
 }
 
 func dpiOf(h uintptr) int32 {
@@ -69,17 +61,20 @@ func screenOf(r rect, nearest bool) (all, work rect, ok bool) {
 
 type placer struct {
 	file        string
-	known       map[uintptr]bool // windows that have been put in their place
+	first       place                 // the size to start with
+	known       map[uintptr]time.Time // windows that have been put in their place, and when they were last there
 	last, saved place
 }
 
 // tend puts a new window in its place, and notes when you move or resize one.
 func (p *placer) tend(h uintptr) {
-	if !p.known[h] {
-		p.known[h] = true
+	seen := time.Now()
+	if time.Since(p.known[h]) > 3*time.Second { // Windows can give a new window the number of one that has closed
+		p.known[h] = seen
 		p.put(h)
 		return
 	}
+	p.known[h] = seen
 	now, ok := normal(h)
 	if ok && now == p.last && now != p.saved { // it has stopped moving
 		if b, err := json.Marshal(now); err == nil && os.WriteFile(p.file, b, 0o600) == nil {
@@ -94,13 +89,13 @@ func (p *placer) put(h uintptr) {
 	if z, _, _ := pIsZoomed.Call(h); z != 0 {
 		pShowWindow.Call(h, 9)
 	}
-	was, ok := readPlace(p.file)
-	if ok {
+	was, known := readPlace(p.file)
+	if known {
 		if _, _, seen := screenOf(rect{was.X, was.Y, was.X + was.W, was.Y + was.H}, false); seen { // that screen may be gone
 			pSetWindowPos.Call(h, 0, uintptr(was.X), uintptr(was.Y), 0, 0, noSize|noZorder|noActivate)
 		}
 	} else {
-		was = place{W: smallW, H: smallH, Dpi: 96}
+		was = p.first
 	}
 	dpi := dpiOf(h)
 	w, t := was.W*dpi/was.Dpi, was.H*dpi/was.Dpi
@@ -108,7 +103,7 @@ func (p *placer) put(h uintptr) {
 	pGetWindowRect.Call(h, uintptr(unsafe.Pointer(&r)))
 	if _, work, ok := screenOf(r, true); ok { // never larger than the screen, or hanging over its edge at first
 		w, t = min(w, work.R-work.L), min(t, work.B-work.T)
-		if r.L+w < work.L+60 || r.L > work.R-60 || r.T < work.T || r.T > work.B-60 {
+		if !known || r.L+w < work.L+60 || r.L > work.R-60 || r.T < work.T || r.T > work.B-60 {
 			r.L, r.T = max(work.L, min(r.L, work.R-w)), max(work.T, min(r.T, work.B-t))
 		}
 	}
