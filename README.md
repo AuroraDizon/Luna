@@ -2,7 +2,7 @@
 
 # Luna
 
-**A starry clock for your Windows desktop, with your news below it.** Pick one of twenty clock faces,
+**A starry clock for your Windows desktop, with your news below it.** Pick one of twenty-one clock faces,
 make the window any size you like, and let the headlines you choose drift past. Or switch the news
 off and keep the clock. Or the other way round.
 
@@ -14,13 +14,22 @@ of apps, next to [Sol Light](https://github.com/AuroraDizon/SolLight), the sun.
 
 ![A clock in a wreath of purple roses under the stars, with headlines passing below](docs/screenshots/luna.jpg)
 
-## Twenty faces
+## Twenty-one faces
 
-![All twenty clock faces](docs/screenshots/faces.jpg)
+![All twenty-one clock faces](docs/screenshots/faces.jpg)
 
 | | |
 |---|---|
 | <img src="docs/screenshots/clockwork.gif" width="400" alt="A gold pocket watch with its gears turning"> | **Clockwork really runs.** The wheels are geared like a real watch: the center one carries the minute hand, the fourth goes round once a minute, and the balance swings back and forth. |
+
+### The real-time sun and moon
+
+| | |
+|---|---|
+| ![The sun with sunspots, behind a clock's hands](docs/screenshots/live-sun.jpg) | ![The moon, glowing among many stars](docs/screenshots/live-moon.jpg) |
+| **While the sun is up where you are,** you see its churning surface, with sunspots that come and go. | **After sunset,** you see the moon in tonight's phase, with a faint glow that slowly brightens and dims. |
+| ![A thin silver outline of the moon](docs/screenshots/live-ghost.jpg) | ![A blue sun, without clock hands](docs/screenshots/live-blue.jpg) |
+| **While the moon is below the horizon, or new,** it's a ghost of itself. It fades in as it rises and out as it sets. | **Both come in any shade you like,** and the motion, the glow and the clock hands each switch off. |
 
 **Tonight's moon** shows the Moon as it is right now. **Solar system today** has every planet where it
 really is. And the **roses** grow in any color you like:
@@ -49,7 +58,7 @@ really is. And the **roses** grow in any color you like:
 ## What's in it
 
 **Clock**
-- Twenty faces, numerals, or both together, in a window of any size
+- Twenty-one faces, numerals, or both together, in a window of any size
 - 12 or 24 hours, with or without seconds and the date
 - Can stay on top of your other apps
 - The hour marks light up one by one on the hour, and a touch can play a soft note, if you like
@@ -93,7 +102,8 @@ when there's a new version. One click installs it. You can turn the check off in
 ## Privacy
 
 Luna fetches the news feeds you've switched on, and asks GitHub for new versions. That's all: no
-accounts, no ads, no tracking. Your settings stay on your PC. There's more in
+accounts, no ads, no tracking. Your settings stay on your PC, and so does
+the place you pick for sunrise and moonrise. There's more in
 [SECURITY.md](SECURITY.md).
 
 ## Known problems in the beta
@@ -130,9 +140,10 @@ It also builds on Linux, for trying things out in an ordinary browser:
 | `web/app.js` | The window: settings, skies and news |
 | `web/faces.js`, `pictures.js`, `chart.js` | The clock faces |
 | `web/globe.js`, `astro.js` | Drawing the planets and the Moon, and working out where they are |
+| `web/live.js`, `zones.js` | The real-time sun and moon, and where the world's time zones are |
 
 The version is `appVersion` in `main.go`. After changing it or the icon, run
-`python3 tools/winres.py luna.ico 2.0.4`, and put the version behind `icon.png?` in `web/index.html`. After adding a library, font or picture, run
+`python3 tools/winres.py luna.ico 2.1.0`, and put the version behind `icon.png?` in `web/index.html`. After adding a library, font or picture, run
 `sh tools/licenses.sh`.
 
 ## Making your own version
@@ -143,9 +154,9 @@ updates from your own releases:
 1. `go run ./tools/signrelease -newkey update.key` makes a key and prints its public half. Keep
    `update.key` private and backed up.
 2. Put your repository and the public half at the top of `update.go`.
-3. For each release, run `go run ./tools/signrelease -key update.key -version 2.0.4 -out release Luna.exe`
+3. For each release, run `go run ./tools/signrelease -key update.key -version 2.1.0 -out release Luna.exe`
    and add `Luna.exe`, `Luna-update.json` and `Luna-update.json.sig` to a release tagged
-   `v2.0.4`. Releases marked "pre-release" aren't seen.
+   `v2.1.0`. Releases marked "pre-release" aren't seen.
 
 Pull requests are welcome too. Small, focused changes are the easiest to look at.
 

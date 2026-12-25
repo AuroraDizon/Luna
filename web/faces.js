@@ -8,7 +8,7 @@ import {art, rosePicture, ROSE} from './pictures.js';
 
 export const GROUPS = ['Sky', 'Signs and symbols', 'Nature', 'Old worlds', 'Simple'];
 export const FACES = [ // name, label, group
-  ['constellation', 'Constellation', 0], ['planets', 'Planet hands', 0], ['solar', 'Solar system today', 0], ['moon', 'Tonight’s moon', 0], ['eclipse', 'Eclipse', 0],
+  ['constellation', 'Constellation', 0], ['planets', 'Planet hands', 0], ['solar', 'Solar system today', 0], ['live', 'Real-time sun and moon', 0], ['moon', 'Tonight’s moon', 0], ['eclipse', 'Eclipse', 0],
   ['zodiac', 'Zodiac', 1], ['planetary', 'Planetary symbols', 1], ['runes', 'Elder Futhark', 1], ['tarot', 'Tarot card', 1],
   ['roses', 'Roses', 2], ['nightroses', 'Night sky roses', 2], ['forest', 'Forest', 2],
   ['cartography', 'Cartography', 3], ['baroque', 'Baroque', 3], ['clockwork', 'Clockwork', 3], ['cathedral', 'Cathedral', 3], ['cemetery', 'Old cemetery', 3],
@@ -94,6 +94,18 @@ function moon(id, gl, now, small) {
     ${pic(moonPicture(a, small ? 110 : 760), 200, 200, 138)}<circle cx="200" cy="200" r="138" fill="transparent"><title>${name}</title></circle>${fine()}
     <defs><path id="${id}arc" d="M46 200A154 154 0 0 0 354 200"/></defs>${small ? '' : `<text class="cap" font-size="11"><textPath href="#${id}arc" startOffset="50%">${name}</textPath></text>`}
     ${hands(steel(6, 106), steel(4.4, 44), needle(gl))}${cap}`;
+}
+
+// The Sun by day and the Moon by night. live.js draws them on a canvas behind the marks and hands; without a
+// graphics card for that, and in the settings, a still picture does.
+function live(id, gl, now, small, {orb} = {}) {
+  const L = orb || {}, tint = (c, k) => `<filter id="${id}${k}" color-interpolation-filters="sRGB"><feColorMatrix values="${[1, 3, 5].map((i, n) => [0, 1, 2].map(j => j === n ? parseInt(c.slice(i, i + 2), 16) / 255 : 0).join(' ') + ' 0 0').join(' ')} 0 0 0 1 0"/></filter>`;
+  let back = '';
+  if (small) back = `<clipPath id="${id}l"><path d="M200 0H0V400H200Z"/></clipPath><clipPath id="${id}r"><path d="M200 0H400V400H200Z"/></clipPath><circle cx="200" cy="200" r="168" fill="#ff9a35" opacity=".5" filter="url(#${id}far)" clip-path="url(#${id}l)"/>${pic(sunPicture(110), 200, 200, 160, `clip-path="url(#${id}l)"`)}${pic(moonPicture(150, 110), 200, 200, 160, `clip-path="url(#${id}r)"`)}`;
+  else if (L.still) back = L.what === 'sun' ? sun(id, 138, false) : `<defs>${tint(L.shade || '#ffffff', 'tint')}</defs>${L.glow && L.there ? `<circle cx="200" cy="200" r="140" fill="${L.shade}" opacity="${N(L.there * (.06 + .2 * (1 - Math.cos(moonAngle(now) * rad)) / 2))}" filter="url(#${id}far)"/>` : ''}<circle cx="200" cy="200" r="137.500" fill="none" stroke="#ccdbf2" stroke-opacity="${N(.5 * (1 - L.there))}"/>${pic(moonPicture(moonAngle(now), 760), 200, 200, 138, `opacity="${N(.14 + .86 * L.there)}" filter="url(#${id}tint)"${L.south ? ' transform="rotate(180 200 200)"' : ''}`)}`;
+  return `${back}${small ? '' : `<circle cx="200" cy="200" r="138" fill="transparent"><title>${L.name || ''}</title></circle><defs><path id="${id}arc" d="M40 200A160 160 0 0 0 360 200"/></defs>
+    <g class="dialmarks">${fine()}</g><text class="cap" font-size="11"><textPath href="#${id}arc" startOffset="50%">${L.words || ''}</textPath></text>`}
+    <g class="pointers">${hands(steel(6, 106), steel(4.4, 44), needle(gl))}${cap}</g>`;
 }
 
 const sun = (id, r, small) => `<circle cx="200" cy="200" r="${r * 2.4}" fill="#ff9a35" opacity=".34" filter="url(#${id}far)"/><circle cx="200" cy="200" r="${r * 1.25}" fill="#ffc56b" opacity=".75" filter="url(#${id}near)"/>${pic(sunPicture(small ? 40 : 200), 200, 200, r)}`;
@@ -231,18 +243,18 @@ const BOX = {tarot: '0 36 400 640', clockwork: '0 -62 400 462'};
 /** How far down the middle of the dial is, as a part of the whole. */
 export const middle = k => { const b = BOX[k]?.split(' '); return b ? (200 - b[1]) / b[3] : .5; };
 
-const DRAW = {clockwork, cathedral: scene('cathedral', 143, 23, 132, 78), baroque: scene('baroque', 107.5, 17, 142, 106), cemetery: scene('cemetery', 159, 25, 128, 72), forest: scene('forest', 122, 25, 128, 84), tarot, cartography, zodiac: ring('zodiac'), planetary: ring('planetary'), runes: ring('runes'), roses, nightroses, constellation, planets, solar, moon, eclipse, classic, roman, minimal};
+const DRAW = {clockwork, cathedral: scene('cathedral', 143, 23, 132, 78), baroque: scene('baroque', 107.5, 17, 142, 106), cemetery: scene('cemetery', 159, 25, 128, 72), forest: scene('forest', 122, 25, 128, 84), tarot, cartography, zodiac: ring('zodiac'), planetary: ring('planetary'), runes: ring('runes'), roses, nightroses, constellation, planets, solar, live, moon, eclipse, classic, roman, minimal};
 export const faceOf = k => DRAW[k] ? k : 'constellation';
 
-/** The face as SVG. id keeps the names inside one drawing apart from another's; glow is 0 to 2; rose is the color of the roses, and ready is called when a picture has come in. */
-export function drawFace(kind, {id = 'f', glow = 1, now = Date.now(), small = false, rose, ready} = {}) {
+/** The face as SVG. id keeps the names inside one drawing apart from another's; glow is 0 to 2; rose is the color of the roses, ready is called when a picture has come in, and orb is what the live face shows. */
+export function drawFace(kind, {id = 'f', glow = 1, now = Date.now(), small = false, rose, ready, orb} = {}) {
   const gl = glow && !small ? `filter="url(#${id}gl)"` : '';
   const box = 'x="0" y="0" width="400" height="400" filterUnits="userSpaceOnUse"';
   return `<svg viewBox="${BOX[faceOf(kind)] || '0 0 400 400'}" aria-hidden="true"><defs>
     <filter id="${id}gl" ${box}><feGaussianBlur stdDeviation="${N(3 * glow) || 1}" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
     <filter id="${id}soft" ${box}><feGaussianBlur stdDeviation="1.6"/></filter><filter id="${id}far" ${box}><feGaussianBlur stdDeviation="16"/></filter><filter id="${id}near" ${box}><feGaussianBlur stdDeviation="6"/></filter>
     <radialGradient id="${id}dial"><stop offset="0" stop-color="var(--bg2)" stop-opacity=".7"/><stop offset="1" stop-color="var(--bg)" stop-opacity=".2"/></radialGradient></defs>
-    ${DRAW[faceOf(kind)](id, gl, now, small, {rose, ready})}</svg>`;
+    ${DRAW[faceOf(kind)](id, gl, now, small, {rose, ready, orb})}</svg>`;
 }
 
 /** Turns the hands of a drawn face. */

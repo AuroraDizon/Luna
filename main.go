@@ -16,7 +16,7 @@ import (
 	"time"
 )
 
-const appVersion = "2.0.4"
+const appVersion = "2.1.0"
 
 // The settings are kept by the window for this exact address, so changing it would lose them.
 const addr = "127.0.0.1:47902"

@@ -17,6 +17,11 @@ body.calm *,body.calm *::before{animation:none!important;transition:none!importa
 /* ---- the clock */
 #face{flex:none;position:relative;width:min(calc(min(82cqh,88cqw) * var(--scale)),calc(100cqh - 4.5vmin - 40px),97cqw);aspect-ratio:1;touch-action:none;cursor:pointer}
 #face svg{display:block;width:100%;height:100%;overflow:visible}
+#face svg{position:relative}
+#orb{position:absolute;left:50%;top:50%;width:calc(100% * var(--reach));aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none}
+.no-hands .pointers,.no-hands .dialmarks{display:none}
+#place{width:150px;min-height:40px;border-radius:10px;background:color-mix(in srgb,var(--bg) 80%,transparent);border:1px solid color-mix(in srgb,var(--ink) 20%,transparent);padding:0 10px}
+#liveSet .own{margin:10px 0 14px}#city{max-width:180px}
 .mode-both #face{width:min(calc(min(64cqh,84cqw) * var(--scale)),calc(100cqh - 16vmin - 60px),97cqw)}
 .num{fill:var(--numc);font-family:var(--num),Georgia,serif;text-anchor:middle;dominant-baseline:central}
 .kind-roman .num{font-family:var(--roman),Georgia,serif}
@@ -25,7 +30,7 @@ body.calm *,body.calm *::before{animation:none!important;transition:none!importa
 .mark{transition:fill 1.2s,stroke 1.2s,filter 1.2s}
 .mark.lit{fill:var(--acc);filter:drop-shadow(0 0 6px var(--acc))}
 .mark.line.lit{stroke:var(--acc)}
-.kind-planets,.kind-solar,.kind-moon,.kind-eclipse{--ink:var(--sink,#eef1f8);--hand:var(--shand,#eef1f8);--numc:var(--snum,#eef1f8);--acc:var(--sacc,#f0b45a)}
+.kind-planets,.kind-solar,.kind-live,.kind-moon,.kind-eclipse{--ink:var(--sink,#eef1f8);--hand:var(--shand,#eef1f8);--numc:var(--snum,#eef1f8);--acc:var(--sacc,#f0b45a)}
 .kind-zodiac,.kind-planetary{--ink:#e9ecf4;--acc:var(--sacc,#f0b45a);--hand:var(--dhand,#e8ebf2);--numc:var(--dnum,#e8ebf2)}
 .kind-zodiac{--hand:var(--dhand,#f0cd84);--numc:var(--dnum,#f0d79c)}
 .kind-tarot{--ink:#f1ead8;--acc:var(--sacc,#f0b45a);--hand:var(--dhand,#f3dda6);--numc:var(--dnum,#f0d79c)}

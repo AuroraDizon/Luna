@@ -18,3 +18,6 @@ Copyright (c) 2026 John Morris), which prepared and resized them from:
 CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
 Luna wraps the maps round a globe, lights them, and tints Venus the color it has to the eye.
 None of these people or organizations endorse Luna.
+
+The Sun of the real-time face isn't a photograph: Luna works it out as it goes (live.js), after NASA's
+pictures from the Solar Dynamics Observatory.

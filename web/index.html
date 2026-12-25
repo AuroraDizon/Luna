@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Luna</title>
-<link rel="icon" href="icon.png?2.0.4">
+<link rel="icon" href="icon.png?2.1.0">
 <link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="style.css">
 <script type="module" src="app.js"></script>
@@ -56,7 +56,19 @@
     <h3>The clock</h3>
     <div class="row"><span>Show</span><div class="seg" data-k="mode"><button data-v="analog">Face</button><button data-v="digital">Numerals</button><button data-v="both">Both</button></div></div>
     <div id="faceSet"><div id="faces"></div>
-      <div id="roseSet"><div class="lab">Rose color<small>Just for the roses, whatever the sky</small></div><div class="accents" id="roses"></div><div class="own"><label><input type="color" id="ownRose">Any color you like</label></div></div></div>
+      <div id="roseSet"><div class="lab">Rose color<small>Just for the roses, whatever the sky</small></div><div class="accents" id="roses"></div><div class="own"><label><input type="color" id="ownRose">Any color you like</label></div></div>
+      <div id="liveSet">
+        <div class="row"><span>Real-time sky</span><div class="seg" data-k="liveShow"><button data-v="auto">By the hour</button><button data-v="sun">Sun</button><button data-v="moon">Moon</button></div></div>
+        <div class="row"><label for="city">Where you are<small>For when the sun and moon rise and set. It never leaves your PC</small></label><select id="city"></select></div>
+        <div class="row"><label for="place">Exact place<small>Latitude and longitude, if you like</small></label><input id="place" placeholder="51.5, -0.1" autocomplete="off" spellcheck="false"></div>
+        <small id="placeMsg" role="status"></small>
+        <div class="lab">Shade of the sun</div><div class="accents" id="suns"></div><div class="own"><label><input type="color" id="ownSun">Any color you like</label></div>
+        <div class="lab">Shade of the moon</div><div class="accents" id="moons"></div><div class="own"><label><input type="color" id="ownMoon">Any color you like</label></div>
+        <div class="row"><label for="sunMoves">Living sun<small>The surface churns, and sunspots come and go</small></label><input type="checkbox" class="tog" id="sunMoves"></div>
+        <div class="row"><label for="moonGlow">The moon's glow<small>Faint light round its edge, slowly brighter and dimmer</small></label><input type="checkbox" class="tog" id="moonGlow"></div>
+        <div class="row"><label for="liveSky">Dark, starry sky<small>Many bright stars, whatever sky you picked above</small></label><input type="checkbox" class="tog" id="liveSky"></div>
+        <div class="row"><label for="liveHands">Clock hands and marks<small>Off leaves just the sun or moon</small></label><input type="checkbox" class="tog" id="liveHands"></div>
+      </div></div>
     <div class="lab">Numerals</div>
     <div class="fonts" id="fonts"></div>
     <div class="row"><label for="scale">Size</label><input type="range" id="scale" min="40" max="160" step="5"></div>

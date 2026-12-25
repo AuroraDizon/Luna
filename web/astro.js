@@ -43,3 +43,29 @@ export function moonName(angle) {
   for (let i = 0; i < 4; i++) if (Math.abs(((angle - i * 90 + 540) % 360) - 180) < 7) return names[i * 2]; // about half a day either way
   return names[Math.floor(angle / 90) * 2 + 1];
 }
+
+// ---- where the Sun and the Moon stand in the sky
+
+const siderealTurn = t => 280.46061837 + 360.98564736629 * days(t); // how far the Earth has turned
+function up(lon, lat, t, place) { // the height above the horizon of something at this place on the ecliptic
+  const e = 23.4393 * rad, l = lon * rad, b = lat * rad, dec = Math.asin(Math.sin(b) * Math.cos(e) + Math.cos(b) * Math.sin(e) * Math.sin(l));
+  const ra = Math.atan2(Math.sin(l) * Math.cos(e) - Math.tan(b) * Math.sin(e), Math.cos(l)), h = (siderealTurn(t) + place[1]) * rad - ra, p = place[0] * rad;
+  return Math.asin(Math.sin(p) * Math.sin(dec) + Math.cos(p) * Math.cos(dec) * Math.cos(h)) / rad;
+}
+const sunLon = t => { const d = days(t), g = (357.529 + .98560028 * d) * rad; return 280.459 + .98564736 * d + 1.915 * Math.sin(g) + .020 * Math.sin(2 * g); };
+/** How high the Sun's upper edge is, in degrees; place is [latitude, longitude]. Above 0, it's up. */
+export const sunHeight = (t, place) => up(sunLon(t), 0, t, place) + .833; // the air bends its light, and it has a size
+/** The same for the Moon. */
+export function moonHeight(t, place) {
+  const c = days(t) / 36525, f = turn(93.2720950 + 483202.0175233 * c) * rad, m = turn(134.9633964 + 477198.8675055 * c) * rad, d = turn(297.8501921 + 445267.1114034 * c) * rad;
+  const lat = 5.128 * Math.sin(f) + .281 * Math.sin(m + f) + .278 * Math.sin(m - f) + .173 * Math.sin(2 * d - f), far = 60.27 - 3.28 * Math.cos(m) - .58 * Math.cos(2 * d - m) - .46 * Math.cos(2 * d); // in radii of the Earth
+  const h = up(sunLon(t) + moonAngle(t), lat, t, place); return h - Math.cos(h * rad) / far / rad + .833; // it's near enough that where you stand matters
+}
+/** When a height next goes through the horizon, within the next day and a bit; null if it doesn't. */
+export function nextCrossing(height, t, place) {
+  const step = 6e5, before = height(t, place) > 0;
+  for (let i = 1; i <= 156; i++) if (height(t + i * step, place) > 0 !== before) {
+    let a = t + (i - 1) * step, b = t + i * step; for (let k = 0; k < 8; k++) { const m = (a + b) / 2; if (height(m, place) > 0 === before) a = m; else b = m; } return b;
+  }
+  return null;
+}
