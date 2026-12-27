@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/screenshots/logo.png" width="180" alt="Luna's logo: a clock with a deep purple moon for its face, in a silver ring"></p>
+<p align="center"><img src="docs/screenshots/logo.png" width="180" alt="Luna's logo: a clock with Roman numerals round a light violet moon, in a silver ring"></p>
 
 # Luna
 
@@ -154,7 +154,7 @@ It also builds on Linux, for trying things out in an ordinary browser:
 | `towns.go`, `towns.gz` | Finding your town by name (`tools/towns.mjs` makes the list) |
 
 The version is `appVersion` in `main.go`. After changing it or the icon, run
-`python3 tools/winres.py luna.ico 2.4.1`, and put the version behind `icon.png?` in `web/index.html`. After adding a library, font or picture, run
+`python3 tools/winres.py luna.ico 2.4.2`, and put the version behind `icon.png?` in `web/index.html`. After adding a library, font or picture, run
 `sh tools/licenses.sh`.
 
 ## Making your own version
@@ -165,9 +165,9 @@ updates from your own releases:
 1. `go run ./tools/signrelease -newkey update.key` makes a key and prints its public half. Keep
    `update.key` private and backed up.
 2. Put your repository and the public half at the top of `update.go`.
-3. For each release, run `go run ./tools/signrelease -key update.key -version 2.4.1 -out release Luna.exe`
+3. For each release, run `go run ./tools/signrelease -key update.key -version 2.4.2 -out release Luna.exe`
    and add `Luna.exe`, `Luna-update.json` and `Luna-update.json.sig` to a release tagged
-   `v2.4.1`. Releases marked "pre-release" aren't seen.
+   `v2.4.2`. Releases marked "pre-release" aren't seen.
 
 Pull requests are welcome too. Small, focused changes are the easiest to look at.
 
