@@ -16,7 +16,7 @@ const send = (path, body) => fetch('api/' + path, {method: 'POST', body});
 // ---------- choices
 
 const THEMES = {
-  nebula: {name: 'Violet Nebula', note: 'violet and gold', bg: '#0d0a17', bg2: '#1d1636', ink: '#dcdde9', dim: '#8f8aa8', acc: '#e8a64a', acc2: '#8a6cd6'},
+  nebula: {name: 'Violet Nebula', note: 'violet and gold', bg: '#0d0a17', bg2: '#1d1636', ink: '#dcdde9', dim: '#8f8aa8', acc: '#b07cff', acc2: '#e8a64a'},
   giant: {name: 'Red Giant', note: 'embers of an old sun', bg: '#140b07', bg2: '#2a1710', ink: '#f2e2cc', dim: '#a68a72', acc: '#ff8f40', acc2: '#c0503a'},
   starlight: {name: 'Starlight', note: 'black and silver', bg: '#07080b', bg2: '#151821', ink: '#eaedf3', dim: '#8b93a6', acc: '#c9d3ea', acc2: '#7f8fb8'},
   chart: {name: 'Old Star Map', note: 'paper by lamplight', bg: '#1c150e', bg2: '#33271a', ink: '#ecdcbf', dim: '#a8957a', acc: '#d1a54a', acc2: '#8c5a3c'},
@@ -148,7 +148,7 @@ const whereAmI = () => S.place || ZONES[zone()] || [35, -new Date().getTimezoneO
 function liveNow() {
   const t = Date.now(), place = whereAmI(), what = S.liveShow === 'auto' ? sunHeight(t, place) > 0 ? 'sun' : 'moon' : S.liveShow, height = what === 'sun' ? sunHeight : moonHeight, name = what === 'sun' ? 'The Sun' : moonName(moonAngle(t));
   const high = height(t, place), round = 180 - Math.abs(180 - moonAngle(t)), ease = (a, b, v) => { v = Math.max(0, Math.min(1, (v - a) / (b - a))); return v * v * (3 - 2 * v); };
-  const there = what === 'sun' ? 1 : +(ease(0, 7, high) * ease(7, 18, round)).toFixed(3); // the Moon takes about forty minutes to fade in once it has risen, and to fade out before it sets; when new, it stays a ghost
+  const there = what === 'sun' ? 1 : +((S.liveShow === 'moon' ? 1 : ease(0, 7, high)) * ease(7, 18, round)).toFixed(3); // by day and night, the Moon takes about forty minutes to fade in once it has risen, and to fade out before it sets; picked by hand, it's always there; when new, it's a ghost either way
   let words = what === 'sun' ? '' : high > 0 ? name : `${name} · below the horizon`;
   if (S.place) { const next = nextCrossing(height, t, place); if (next) words = `${name} · ${high > 0 ? 'sets' : 'rises'} ${new Date(next).toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit', hourCycle: S.h24 ? 'h23' : 'h12'})}`; }
   return {what, name, words, there, nums: S.liveHands ? S.liveNums : 'none', r: orbR(), glow: S.moonGlow, south: place[0] < 0, shade: what === 'sun' ? S.sunShade : S.moonShade, still: !drawOrb};
