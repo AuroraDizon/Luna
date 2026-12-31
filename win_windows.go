@@ -54,7 +54,7 @@ func placeFile(profile, name string) string { return filepath.Join(filepath.Dir(
 // keeps Luna's settings.
 func openWindow(address, profile string) error {
 	args := []string{"--app=" + address, "--user-data-dir=" + profile, "--no-first-run", "--no-default-browser-check",
-		"--disable-sync", "--disable-extensions", "--disable-default-apps", "--no-pings", "--disable-breakpad", "--disable-background-mode",
+		"--disable-sync", "--disable-extensions", "--disable-default-apps", "--no-pings", "--disable-breakpad", "--disable-component-update", "--disable-background-networking", "--disable-domain-reliability", "--disable-component-extensions-with-background-pages", "--disable-background-mode",
 		"--disable-features=SpareRendererForSitePerProcess,MediaRouter,Translate,OptimizationHints,AutofillServerCommunication,msEdgeShopping,msUndersideButton,EdgeCollections,msEdgeSidebarV2"}
 	// no --window-size: the browser would give it to every window, the settings too. tendWindows sees to that
 	for _, base := range []string{os.Getenv("ProgramFiles(x86)"), os.Getenv("ProgramFiles"), os.Getenv("LOCALAPPDATA")} {

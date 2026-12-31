@@ -180,3 +180,4 @@ kbd{font:500 11px var(--ui);border:1px solid color-mix(in srgb,var(--ink) 25%,tr
 .alone body{background:var(--bg)}
 .alone #drawer{inset:0;width:auto;border:0;box-shadow:none;transition:none}
 .alone #close{display:none}
+#topup{display:block;margin:0 0 16px}

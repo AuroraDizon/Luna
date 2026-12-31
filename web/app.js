@@ -466,11 +466,12 @@ function showUpdate(u) { // at the top of the settings, and on the clock until i
   }
   $('newer').lastElementChild.onclick = () => { try { localStorage.setItem(LATER, u.version); } catch { /* not allowed */ } $('newer').hidden = true; };
 }
+let known = null; const topup = TopUpdate({app: 'Luna', button: $('topup'), text: 'It’s fetched and checked, and Luna opens again with your settings as they are.', async look() { const r = await send('look'); if (!r.ok) throw new Error(await r.text()); await new Promise(k => setTimeout(k, 400)); return known?.version || ''; }, go: () => known?.easy ? send('update') : send('open', known?.page)});
 const line = new EventSource('api/stay');
 line.onopen = () => { send('checks', S.checks ? 'on' : 'off').catch(() => {}); send('top', S.onTop ? 'on' : 'off').catch(() => {}); };
 line.onmessage = e => {
   const m = JSON.parse(e.data); if (version && m.version !== version) return location.reload(); // a new version took over
-  version = $('version').textContent = m.version; showUpdate(m.update); if (m.kind === 'bye') window.close();
+  version = $('version').textContent = m.version; known = m.update; showUpdate(m.update); topup.is(m.update?.version); topup.busy(m.update?.stage === 'getting' ? `Getting it… ${m.update.percent}%` : ''); if (m.kind === 'bye') window.close();
 };
 $('look').addEventListener('click', async () => {
   $('look').disabled = true; $('lookMsg').textContent = 'Looking…';
