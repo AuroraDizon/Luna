@@ -6,7 +6,7 @@
 make the window any size you like, and let the headlines you choose drift past. Or switch the news
 off and keep the clock. Or the other way round.
 
-Luna is named after the Moon. It's part of the [Solless solar system](https://auroradizon.github.io)
+Luna is named after the Moon. It's part of the [Nox Requiem solar system](https://nox-requiem.github.io)
 of apps, next to [Sol Light](https://github.com/AuroraDizon/SolLight), the sun.
 
 > **Public beta.** Luna works, but it's new. Expect rough edges, and please
@@ -173,7 +173,7 @@ Pull requests are welcome too. Small, focused changes are the easiest to look at
 
 ## License
 
-MIT, by Solless. See [LICENSE](LICENSE). Some things in Luna keep their own licenses, all listed in
+MIT, by Nox Requiem. See [LICENSE](LICENSE). Some things in Luna keep their own licenses, all listed in
 [web/licenses.txt](web/licenses.txt):
 
 - **Planets, Sun and Moon:** maps from NASA (public domain), Solar System Scope, NestaEric and
